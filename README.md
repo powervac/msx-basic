@@ -12,6 +12,20 @@ BASIC programs, cassettes and disks in an emulator **without the original copyri
 |---|---|
 | ![SCREEN 2 graphics, sprites and PLAY](docs/msx-basic-demo.png) | ![Decimal numbers with 14 digits](docs/msx-basic-numbers.png) |
 
+## Why it was made
+
+The original MSX BASIC was written by Microsoft and is protected by copyright. Its ROM may not be passed on without permission: a project that ships it with
+an emulator, a device or a game collection risks a takedown notice or a legal claim. So emulators either leave the ROM out and ask the user to find it, or
+take that risk. C-BIOS solved this for cartridges, but not for programs in BASIC.
+
+This interpreter closes the gap. Its code is its own and its licence is open, so you may
+
+- put it into an emulator, firmware, a hardware clone, a game or a Linux distribution;
+- change it, and publish the changes or keep them to yourself;
+- sell the product that contains it, with no fee and no permission to ask for.
+
+The only condition of the MIT licence is to keep the copyright notice and the licence text.
+
 ## What it can do
 
 | Group | Words |
