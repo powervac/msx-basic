@@ -30,6 +30,7 @@ The only condition of the MIT licence is to keep the copyright notice and the li
 
 | Group | Words |
 |---|---|
+| Command line | screen editor (arrows, INS, DEL, BS, HOME), LIST, NEW, RUN, CONT, DELETE, AUTO, RENUM, LOAD, CLOAD, FILES, KEY LIST |
 | Program | FOR NEXT, IF THEN ELSE, GOTO, GOSUB, RETURN, ON GOTO / GOSUB, ON ERROR, RESUME, ERROR, STOP, END, RUN, CLEAR, DIM, ERASE, SWAP, LET, DATA, READ, RESTORE, DEF FN, DEF USR, DEFINT / SNG / DBL / STR |
 | Text and keys | PRINT, PRINT USING, INPUT, LINE INPUT, INPUT$, INKEY$, LOCATE, CLS, WIDTH, TAB, SPC, KEY |
 | Graphics | SCREEN 0 to 3, COLOR, PSET, PRESET, LINE, CIRCLE, PAINT, DRAW, POINT, VPOKE, VPEEK, VDP, BASE |
@@ -41,7 +42,7 @@ The only condition of the MIT licence is to keep the copyright notice and the li
 | Numbers | decimal with 14 or 6 digits, integers; SIN, COS, TAN, ATN, EXP, LOG, SQR, `^`, RND with the sequence of the original |
 | Strings | LEFT$, RIGHT$, MID$ (also on the left side), INSTR, STRING$, SPACE$, CHR$, ASC, VAL, STR$, HEX$, OCT$, BIN$, CVI / CVS / CVD, MKI$ / MKS$ / MKD$ |
 
-LIST, LLIST, MOTOR, TRON and TROFF are accepted and do nothing, LPRINT prints nowhere.
+LLIST, MOTOR, TRON and TROFF are accepted and do nothing, LPRINT prints nowhere.
 
 ## How it was written
 
@@ -60,9 +61,11 @@ The sources are in `src/`.
 | `rom.s` | start, calls to the BIOS and between the banks, interrupt |
 | `bcd.s` | decimal arithmetic: 14 digits, exponent excess 64, in DAC and ARG as on the MSX |
 | `math.c` | SIN, COS, TAN, ATN, EXP, LOG, SQR, `^`, RND |
-| `num.c` | numbers to text and back, PRINT USING |
+| `num.c`, `using.c` | numbers to text and back, PRINT USING |
 | `expr.c` | expressions, variables, arrays, strings and their clean-up |
 | `stmt.c` | the statements, errors, events (ON KEY, STRIG, INTERVAL, SPRITE, STOP) |
+| `edit.c` | the command line: screen editor, storing of lines, LIST, NEW, DELETE, AUTO, RENUM, CONT |
+| `tok.c`, `words.h` | a typed line to the short form and back |
 | `gfx.c`, `video.s` | LINE, CIRCLE, PAINT, DRAW, sprites |
 | `music.c` | PLAY in the background, three voices |
 | `file.c` | cassettes and disks (FAT12, reading) |
@@ -77,8 +80,9 @@ find the memory of the MSX as they expect it. The system variables that programs
 2. Slot 2, 0000h-7FFFh: the first 32 KB of `basic.rom`. Slot 2, 8000h-BFFFh: 16 KB of RAM (the queues of PLAY).
 3. Slot 1, 4000h-7FFFh: the last 16 KB of `basic.rom`.
 4. Slot 3: 64 KB of RAM.
-5. Byte 4020h of the ROM: 0 = start the first program of the cassette, 1 = start AUTOEXEC.BAS of the disk.
-6. Programs saved as text need the short form first: `basicTape`, `tapeForOurs` and `diskForOurs` in `web/` do that in JavaScript.
+5. Byte 4020h of the ROM: 0 = start the first program of the cassette, 1 = start AUTOEXEC.BAS of the disk, 2 = no program, only the command line.
+6. C-BIOS 0.23 reports some keys (`; : ' "` and others) as function keys: `cbiosForOurs` in `web/basic.js` repairs that in a copy of its ROM.
+7. Programs saved as text need the short form first: `basicTape`, `tapeForOurs` and `diskForOurs` in `web/` do that in JavaScript.
 
 `OUR_MACHINE` in `web/basic.js` is this machine as a configuration of blueMSX, the only emulator it was tested in. To know before you port it:
 
@@ -87,21 +91,22 @@ find the memory of the MSX as they expect it. The system variables that programs
 - Cassettes are read through the BIOS calls TAPION, TAPIN and TAPIOF, which blueMSX answers from the `.cas` file.
 - It has never run on a real MSX.
 
-It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versions after 0.1.952 start `.cas` and `.dsk` files with Enter.
+It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); version 0.1.953 and newer start `.cas` and `.dsk` files with Enter.
 
 ## What differs from the original
 
-- No direct mode: a program is started, after its end only `Ok` is shown. LIST, CONT, SAVE, MERGE, AUTO, RENUM do nothing useful here.
+- SAVE, CSAVE and MERGE are missing.
 - Files can only be read, one at a time, and only from a disk. Missing: FIELD, GET, PUT for files, BSAVE, CALL, data files on cassettes.
 - Machine code that calls the original ROM's own routines for numbers or for BASIC does not work. Calls to the BIOS do.
 - EXP(1), TAN(1) and SQR(2) differ from the original in the 14th digit. A single-precision 999999.5 is printed as 1000000 (the original prints 100000, a known mistake).
-- INPUT shows no cursor. The machine is a European one with 50 pictures per second.
+- The machine is a European one with 50 pictures per second.
 - Speed compared with an original (measured in December 2026): loops with whole numbers take about 1.6 times as long, arithmetic and GOSUB 1.4 to 1.5
   times, strings 1.3 times, PRINT and LINE about the same; loops with fractions, SIN, SQR, CIRCLE and PAINT are faster.
 
 ## Tests
 
-`node --test test/basic.test.js` checks the converter and runs the arithmetic of the finished ROM on a Z80 against exact results. Ten programs from public
+`node --test test/basic.test.js` checks the converter, runs the arithmetic of the finished ROM on a Z80 against exact results, and types
+commands and programs into the whole ROM on a small simulated MSX (`test/msxmachine.js`). Ten programs from public
 repositories were compared by eye with an original MSX BASIC 1.0 in WebMSX.
 
 ## Later: BASIC 2.0 (MSX2)
