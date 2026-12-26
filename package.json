@@ -1,0 +1,14 @@
+{
+  "name": "msx-basic",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An open source BASIC interpreter for MSX computers",
+  "author": "powervac",
+  "homepage": "https://altcom.cc/msx-basic.html",
+  "repository": "github:powervac/msx-basic",
+  "license": "MIT",
+  "scripts": {
+    "build": "node src/build.js",
+    "test": "node --test test/basic.test.js"
+  }
+}
