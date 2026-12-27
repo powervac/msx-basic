@@ -1,12 +1,12 @@
 # MSX BASIC interpreter, open source (MIT)
 
-A free BASIC ROM for MSX computers that runs programs written for **MSX BASIC 1.0**. Together with the free [C-BIOS](https://cbios.sourceforge.net) it starts
+A free BASIC ROM for MSX computers that runs programs written for **MSX BASIC 1.0** and, on an MSX2, for **MSX BASIC 2.0**. Together with the free [C-BIOS](https://cbios.sourceforge.net) it starts
 BASIC programs, cassettes and disks in an emulator **without the original copyrighted ROM**. Written in C and Z80 assembler, built with SDCC.
 
 - **Author:** [powervac](https://github.com/powervac)
 - **Web site:** <https://altcom.cc/msx-basic.html>
 - **Licence:** [MIT](LICENSE). Use it in your emulator, firmware, game or distribution, also a commercial one; keep the copyright notice.
-- **Ready to use:** [`basic.rom`](basic.rom), 64 KB
+- **Ready to use:** [`basic.rom`](basic.rom), 96 KB
 
 | [`examples/demo.bas`](examples/demo.bas) | [`examples/numbers.bas`](examples/numbers.bas) |
 |---|---|
@@ -34,6 +34,7 @@ The only condition of the MIT licence is to keep the copyright notice and the li
 | Program | FOR NEXT, IF THEN ELSE, GOTO, GOSUB, RETURN, ON GOTO / GOSUB, ON ERROR, RESUME, ERROR, STOP, END, RUN, CLEAR, DIM, ERASE, SWAP, LET, DATA, READ, RESTORE, DEF FN, DEF USR, DEFINT / SNG / DBL / STR |
 | Text and keys | PRINT, PRINT USING, INPUT, LINE INPUT, INPUT$, INKEY$, LOCATE, CLS, WIDTH, TAB, SPC, KEY |
 | Graphics | SCREEN 0 to 3, COLOR, PSET, PRESET, LINE, CIRCLE, PAINT, DRAW, POINT, VPOKE, VPEEK, VDP, BASE |
+| MSX2 | SCREEN 4 to 8, WIDTH 80, SET PAGE, COLOR=(...), COLOR SPRITE, COPY between screen, arrays and files, logical operations, VDP and BASE with the new numbers, SET ADJUST, SET / GET DATE and TIME |
 | Sprites | SPRITE$, PUT SPRITE, ON SPRITE |
 | Sound | PLAY (three voices, in the background), SOUND, BEEP |
 | Events | ON KEY, ON STRIG, ON SPRITE, ON INTERVAL, ON STOP |
@@ -67,13 +68,16 @@ The sources are in `src/`.
 | `stmt.c` | the statements, errors, events (ON KEY, STRIG, INTERVAL, SPRITE, STOP) |
 | `edit.c` | the command line: screen editor, storing of lines, LIST, NEW, DELETE, AUTO, RENUM, CONT |
 | `tok.c`, `words.h` | a typed line to the short form and back |
+| `rows.c` | a new row on the screen for the editor |
 | `gfx.c`, `video.s` | LINE, CIRCLE, PAINT, DRAW, sprites |
-| `music.c` | PLAY in the background, three voices |
+| `gfx2.c`, `video2.s` | MSX2: SCREEN 4 to 8 with the commands of the V9938, pages, palette, sprite colours, COPY of pictures |
+| `msx2.c` | MSX2: VDP(n) and BASE(n) of all registers and tables, SET, GET DATE and TIME |
+| `play.c`, `music.c` | PLAY and SOUND; the part in the interrupt, three voices |
 | `file.c` | cassettes, disks (FAT12) and the printer: programs, data files, records, FILES, KILL, NAME, COPY, CALL |
 | `web/basic.js`, `web/tape.js` | text programs to the short form (also from UTF-8), tapes and disks prepared for this BASIC, and what was written given back |
 
-`basic.rom` has 64 KB. The first 32 KB are a plain ROM for pages 0 and 1 of one slot. The other 32 KB are two banks of 16 KB for page 1 of another slot, as a
-cartridge with the ASCII 16 KB mapper (a write to 6000h chooses the bank); both begin with the letters PB. A new bank needs a stub in `rom.s` and an area in
+`basic.rom` has 96 KB. The first 32 KB are a plain ROM for pages 0 and 1 of one slot. The other 64 KB are four banks (the last one is empty) of 16 KB for page 1 of another slot, as a
+cartridge with the ASCII 16 KB mapper (a write to 6000h chooses the bank); they begin with the letters PB. A new bank needs a stub in `rom.s` and an area in
 `build.js`.
 
 ### Slots and memory
@@ -93,15 +97,15 @@ command line, 3 = the command line on a machine with a disk.
 
 ## Use it in an emulator or firmware
 
-1. The BIOS: C-BIOS for the MSX1 (main ROM and logo ROM), in any slot.
+1. The BIOS: C-BIOS for the MSX1 (main ROM and logo ROM) or for the MSX2 (main ROM, logo ROM and sub ROM), in any slot.
 2. The first 32 KB of `basic.rom` at 0000h-7FFFh of another slot.
-3. The other 32 KB as a cartridge with the ASCII 16 KB mapper.
+3. The other 64 KB as a cartridge with the ASCII 16 KB mapper.
 4. RAM: 32 KB in pages 2 and 3 (or 64 KB), and 16 KB more in page 2 of any other slot. The ROM finds all of it by itself, also in expanded slots.
 5. Byte 4020h of the ROM: 0 = start the first program of the cassette, 1 = start AUTOEXEC.BAS of the disk, 2 = no program, only the command line, 3 = the command line on a machine with a disk.
 6. C-BIOS 0.23 reports some keys (`; : ' "` and others) as function keys: `cbiosForOurs` in `web/basic.js` repairs that in a copy of its ROM.
 7. Programs saved as text need the short form first: `basicTape`, `tapeForOurs` and `diskForOurs` in `web/` do that in JavaScript.
 
-`OUR_MACHINE` in `web/basic.js` is this machine as a configuration of blueMSX, the only emulator it was tested in. To know before you port it:
+`OUR_MACHINE` (MSX) and `OUR_MACHINE2` (MSX2) in `web/basic.js` are these machines as configurations of blueMSX, the only emulator it was tested in. To know before you port it:
 
 - Disk sectors go through PHYDIO (0144h) when a disk ROM is there. Without one the bytes `ED FE C9` at 4010h are used, which blueMSX catches.
 - Cassettes use the BIOS calls TAPION, TAPIN, TAPIOF, TAPOON, TAPOUT and TAPOOF, which blueMSX answers with the `.cas` file.
@@ -115,7 +119,7 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 - One drive at a time while files are open. Files have no real date (1984-01-01). No folders of MSX-DOS 2.
 - A file for output is on the disk after CLOSE, END or a new program, as on the original.
 - CALL and `_` ask the cartridges as the original does, but only extensions that get along with the BIOS alone work. There is no CALL SYSTEM and no CALL FORMAT of our own.
-- DSKI$, DSKO$, SET, IPL and CMD are missing. A cassette cannot be wound back by a program.
+- DSKI$, DSKO$, IPL and CMD are missing. A cassette cannot be wound back by a program.
 - The numbers of the disk errors (50 to 71) were written down from memory of the manuals and not checked against an original.
 - Machine code that calls the original ROM's own routines for numbers or for BASIC does not work. Calls to the BIOS do.
 - SQR, EXP, SIN, COS, TAN, LOG, ATN and `^` give the number of 14 digits that is nearest to the exact value in more than 9 of 10 cases, otherwise mostly its neighbour (worst cases
@@ -134,10 +138,27 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 commands and programs into the whole ROM on a small simulated MSX (`test/msxmachine.js`). Ten programs from public
 repositories were compared by eye with an original MSX BASIC 1.0 in WebMSX.
 
-## Later: BASIC 2.0 (MSX2)
+## MSX2
 
-Not started. It needs SCREEN 4 to 8, COPY for pictures, SET PAGE and SET SCROLL, COLOR=(...), VDP with the new registers, SET and GET DATE / TIME, SET BEEP,
-PROMPT, SCREEN, TITLE and PASSWORD. BASIC 3.0 and 4.0 (MSX2+, turbo R: SCREEN 10 to 12, CHGCPU, GETCPU, PCMPLAY, PCMREC) are not planned.
+The same ROM works on an MSX (BASIC 1.0) and on an MSX2 (BASIC 2.0): it looks at the byte 002Dh of the BIOS. On an MSX the words of BASIC 2.0 give an
+"Illegal function call". The page of `web/basic.js` takes an MSX2 for the command line without a program and when a program has SCREEN 4 to 8, SET, COLOR= or COLOR SPRITE, COPY (,
+WIDTH above 40 or VDP(9) and more (`wantsMsx2` in `web/basic.js`); all other programs run on an MSX as before. Machine code cannot be recognised.
+
+What there is: SCREEN 0 to 8 with WIDTH up to 80, SET PAGE, COLOR=(...), COLOR=NEW, COLOR=RESTORE, COLOR SPRITE and COLOR SPRITE$, the logical operations (AND, OR, XOR, PSET,
+PRESET and the same with T) behind PSET, PRESET, LINE and COPY and for PRINT #, COPY between the screen, its pages, arrays and files in all forms, VDP(n) and BASE(n) with the new
+numbers, VPEEK and VPOKE in the page that is drawn to, SET ADJUST, SET and GET DATE and TIME.
+
+What differs:
+
+- SET BEEP, SCREEN, TITLE, PROMPT, PASSWORD and VIDEO are read and checked, but do nothing. There is no memory disk (CALL MEMINI) and no text of a second character set (Kanji).
+- Checked against an original MSX2 in WebMSX, in December 2026: twelve pictures point by point (the tests have their numbers), 84 statements for their errors in SCREEN 2 to 8, the files and
+  arrays of COPY byte by byte. Of 30 random arcs 23 are the same, in the others a few points differ, mostly in the line to the middle.
+- PAINT in SCREEN 4 writes a byte that is wholly filled in another way than the original (all points set and not all points clear); it looks the same.
+- Speed against the original on an MSX2 (statements in SCREEN 5): PSET, LINE and POINT take 0.6 of its time, CIRCLE 0.9, PRINT # the same. LINE BF took 1.3, COPY from screen to
+  screen 1.6, COPY with arrays 1.6 and PAINT 1.7 of the time of the original. Most of that is waiting for the picture processor, which the two emulators do not run at the same speed, so these
+  four say little.
+
+BASIC 3.0 and 4.0 (MSX2+, turbo R: SCREEN 10 to 12, SET SCROLL, CHGCPU, GETCPU, PCMPLAY, PCMREC) are not planned.
 
 ## Licence and author
 
