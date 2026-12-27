@@ -6,7 +6,7 @@ BASIC programs, cassettes and disks in an emulator **without the original copyri
 - **Author:** [powervac](https://github.com/powervac)
 - **Web site:** <https://altcom.cc/msx-basic.html>
 - **Licence:** [MIT](LICENSE). Use it in your emulator, firmware, game or distribution, also a commercial one; keep the copyright notice.
-- **Ready to use:** [`basic.rom`](basic.rom), 48 KB
+- **Ready to use:** [`basic.rom`](basic.rom), 64 KB
 
 | [`examples/demo.bas`](examples/demo.bas) | [`examples/numbers.bas`](examples/numbers.bas) |
 |---|---|
@@ -30,19 +30,19 @@ The only condition of the MIT licence is to keep the copyright notice and the li
 
 | Group | Words |
 |---|---|
-| Command line | screen editor (arrows, INS, DEL, BS, HOME), LIST, NEW, RUN, CONT, DELETE, AUTO, RENUM, LOAD, CLOAD, FILES, KEY LIST |
+| Command line | screen editor (arrows, INS, DEL, BS, HOME), LIST, NEW, RUN, CONT, DELETE, AUTO, RENUM, LOAD, SAVE, CLOAD, CSAVE, MERGE, FILES, KEY LIST |
 | Program | FOR NEXT, IF THEN ELSE, GOTO, GOSUB, RETURN, ON GOTO / GOSUB, ON ERROR, RESUME, ERROR, STOP, END, RUN, CLEAR, DIM, ERASE, SWAP, LET, DATA, READ, RESTORE, DEF FN, DEF USR, DEFINT / SNG / DBL / STR |
 | Text and keys | PRINT, PRINT USING, INPUT, LINE INPUT, INPUT$, INKEY$, LOCATE, CLS, WIDTH, TAB, SPC, KEY |
 | Graphics | SCREEN 0 to 3, COLOR, PSET, PRESET, LINE, CIRCLE, PAINT, DRAW, POINT, VPOKE, VPEEK, VDP, BASE |
 | Sprites | SPRITE$, PUT SPRITE, ON SPRITE |
 | Sound | PLAY (three voices, in the background), SOUND, BEEP |
 | Events | ON KEY, ON STRIG, ON SPRITE, ON INTERVAL, ON STOP |
-| Files | LOAD, RUN, BLOAD, OPEN FOR INPUT, INPUT #, LINE INPUT #, EOF, CLOSE; OPEN "GRP:" for text on graphics |
+| Files | LOAD, SAVE, MERGE, RUN, BLOAD, BSAVE, OPEN FOR INPUT / OUTPUT / APPEND, PRINT #, INPUT #, LINE INPUT #, records with FIELD, LSET, RSET, GET, PUT; EOF, LOC, LOF, CLOSE, KILL, NAME, COPY; on disks and, without records, on cassettes; OPEN "GRP:" for text on graphics |
 | Machine | PEEK, POKE, INP, OUT, WAIT, USR, VARPTR, TIME, STICK, STRIG, PAD, PDL |
 | Numbers | decimal with 14 or 6 digits, integers; SIN, COS, TAN, ATN, EXP, LOG, SQR, `^`, RND with the sequence of the original |
 | Strings | LEFT$, RIGHT$, MID$ (also on the left side), INSTR, STRING$, SPACE$, CHR$, ASC, VAL, STR$, HEX$, OCT$, BIN$, CVI / CVS / CVD, MKI$ / MKS$ / MKD$ |
 
-LLIST, MOTOR, TRON and TROFF are accepted and do nothing, LPRINT prints nowhere.
+LPRINT and LLIST print when the machine has a printer. CALL and `_` ask the cartridges.
 
 ## How it was written
 
@@ -58,50 +58,75 @@ The sources are in `src/`.
 
 | File | Contents |
 |---|---|
-| `rom.s` | start, calls to the BIOS and between the banks, interrupt |
-| `bcd.s` | decimal arithmetic: 14 digits, exponent excess 64, in DAC and ARG as on the MSX |
+| `rom.s` | start, search for the slots, calls to the BIOS and between the banks, interrupt |
+| `bcd.s` | decimal arithmetic, all in assembler: 14 digits, exponent excess 64, in DAC and ARG as on the MSX |
 | `math.c` | SIN, COS, TAN, ATN, EXP, LOG, SQR, `^`, RND |
 | `num.c`, `using.c` | numbers to text and back, PRINT USING |
 | `expr.c` | expressions, variables, arrays, strings and their clean-up |
+| `fast.s` | what runs all the time: names, variables, expressions with whole numbers, LET, NEXT, IF, GOTO, GOSUB, RETURN; unusual cases go on in `expr.c` and `stmt.c` |
 | `stmt.c` | the statements, errors, events (ON KEY, STRIG, INTERVAL, SPRITE, STOP) |
 | `edit.c` | the command line: screen editor, storing of lines, LIST, NEW, DELETE, AUTO, RENUM, CONT |
 | `tok.c`, `words.h` | a typed line to the short form and back |
 | `gfx.c`, `video.s` | LINE, CIRCLE, PAINT, DRAW, sprites |
 | `music.c` | PLAY in the background, three voices |
-| `file.c` | cassettes and disks (FAT12, reading) |
-| `web/basic.js`, `web/tape.js` | text programs to the short form (also from UTF-8), tapes and disks prepared for this BASIC |
+| `file.c` | cassettes, disks (FAT12) and the printer: programs, data files, records, FILES, KILL, NAME, COPY, CALL |
+| `web/basic.js`, `web/tape.js` | text programs to the short form (also from UTF-8), tapes and disks prepared for this BASIC, and what was written given back |
 
-The ROM has 48 KB: 32 KB in slot 2 and a second bank in page 1 of slot 1. PLAY keeps its queues in 16 KB of memory of its own in slot 2, so that programs
-find the memory of the MSX as they expect it. The system variables that programs read with PEEK are at their places (TXTTAB, VARTAB, HIMEM, DAC, JIFFY, ...).
+`basic.rom` has 64 KB. The first 32 KB are a plain ROM for pages 0 and 1 of one slot. The other 32 KB are two banks of 16 KB for page 1 of another slot, as a
+cartridge with the ASCII 16 KB mapper (a write to 6000h chooses the bank); both begin with the letters PB. A new bank needs a stub in `rom.s` and an area in
+`build.js`.
+
+### Slots and memory
+
+Nothing is fixed: at the start the ROM looks where the BIOS, its own banks and the memory lie, also in expanded slots (FFFFh). It needs
+
+- a BIOS that starts cartridges and calls H.STKE after the last of them (C-BIOS does),
+- 32 KB of memory in pages 2 and 3; if the slot of page 3 has memory in page 2, too, that is taken, because programs with their own loader expect it,
+- 16 KB more in page 2 of any other slot or subslot: the queues of PLAY, the FAT and the buffers of the open files. So programs find the memory of the MSX as
+  they expect it. The system variables that programs read with PEEK are at their places (TXTTAB, VARTAB, HIMEM, DAC, JIFFY, ...).
+
+### Disks
+
+When a disk ROM has set the hook H.PHYD, sectors go through PHYDIO (0144h) of the BIOS, and its memory above HIMEM is left alone. Without one the bytes ED FE C9 at
+4010h are used, where blueMSX reads and writes the sectors itself. Byte 4020h of the ROM says how to begin: 0 = the first program of the cassette, 1 = AUTOEXEC.BAS of the disk, 2 = the
+command line, 3 = the command line on a machine with a disk.
 
 ## Use it in an emulator or firmware
 
-1. Slot 0: C-BIOS for the MSX1 (main ROM and logo ROM).
-2. Slot 2, 0000h-7FFFh: the first 32 KB of `basic.rom`. Slot 2, 8000h-BFFFh: 16 KB of RAM (the queues of PLAY).
-3. Slot 1, 4000h-7FFFh: the last 16 KB of `basic.rom`.
-4. Slot 3: 64 KB of RAM.
-5. Byte 4020h of the ROM: 0 = start the first program of the cassette, 1 = start AUTOEXEC.BAS of the disk, 2 = no program, only the command line.
+1. The BIOS: C-BIOS for the MSX1 (main ROM and logo ROM), in any slot.
+2. The first 32 KB of `basic.rom` at 0000h-7FFFh of another slot.
+3. The other 32 KB as a cartridge with the ASCII 16 KB mapper.
+4. RAM: 32 KB in pages 2 and 3 (or 64 KB), and 16 KB more in page 2 of any other slot. The ROM finds all of it by itself, also in expanded slots.
+5. Byte 4020h of the ROM: 0 = start the first program of the cassette, 1 = start AUTOEXEC.BAS of the disk, 2 = no program, only the command line, 3 = the command line on a machine with a disk.
 6. C-BIOS 0.23 reports some keys (`; : ' "` and others) as function keys: `cbiosForOurs` in `web/basic.js` repairs that in a copy of its ROM.
 7. Programs saved as text need the short form first: `basicTape`, `tapeForOurs` and `diskForOurs` in `web/` do that in JavaScript.
 
 `OUR_MACHINE` in `web/basic.js` is this machine as a configuration of blueMSX, the only emulator it was tested in. To know before you port it:
 
-- The slot numbers are fixed (`rom.s` writes FAh and similar values to port A8h).
-- Disk sectors are read through the bytes `ED FE C9` at 4010h, which blueMSX catches. Elsewhere this has to become a call to a disk ROM or your own hook.
-- Cassettes are read through the BIOS calls TAPION, TAPIN and TAPIOF, which blueMSX answers from the `.cas` file.
+- Disk sectors go through PHYDIO (0144h) when a disk ROM is there. Without one the bytes `ED FE C9` at 4010h are used, which blueMSX catches.
+- Cassettes use the BIOS calls TAPION, TAPIN, TAPIOF, TAPOON, TAPOUT and TAPOOF, which blueMSX answers with the `.cas` file.
+- The number of interrupts per second is read from the BIOS (bit 7 of 002Bh): 50 and 60 both give PLAY the right tempo.
 - It has never run on a real MSX.
 
 It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); version 0.1.953 and newer start `.cas` and `.dsk` files with Enter.
 
 ## What differs from the original
 
-- SAVE, CSAVE and MERGE are missing.
-- Files can only be read, one at a time, and only from a disk. Missing: FIELD, GET, PUT for files, BSAVE, CALL, data files on cassettes.
+- One drive at a time while files are open. Files have no real date (1984-01-01). No folders of MSX-DOS 2.
+- A file for output is on the disk after CLOSE, END or a new program, as on the original.
+- CALL and `_` ask the cartridges as the original does, but only extensions that get along with the BIOS alone work. There is no CALL SYSTEM and no CALL FORMAT of our own.
+- DSKI$, DSKO$, SET, IPL and CMD are missing. A cassette cannot be wound back by a program.
+- The numbers of the disk errors (50 to 71) were written down from memory of the manuals and not checked against an original.
 - Machine code that calls the original ROM's own routines for numbers or for BASIC does not work. Calls to the BIOS do.
-- EXP(1), TAN(1) and SQR(2) differ from the original in the 14th digit. A single-precision 999999.5 is printed as 1000000 (the original prints 100000, a known mistake).
-- The machine is a European one with 50 pictures per second.
-- Speed compared with an original (measured in December 2026): loops with whole numbers take about 1.6 times as long, arithmetic and GOSUB 1.4 to 1.5
-  times, strings 1.3 times, PRINT and LINE about the same; loops with fractions, SIN, SQR, CIRCLE and PAINT are faster.
+- SQR, EXP, SIN, COS, TAN, LOG, ATN and `^` give the number of 14 digits that is nearest to the exact value in more than 9 of 10 cases, otherwise mostly its neighbour (worst cases
+  seen: 2.5 units of the last digit for TAN and ATN). The original is less exact in places: it prints 2.7182818284588 for EXP(1), this BASIC 2.718281828459. A single-precision 999999.5
+  is printed as 1000000 (the original prints 100000, a known mistake).
+- The machine in `web/basic.js` is a European one with 50 interrupts per second. The BASIC itself takes the number from the BIOS (bit 7 of 002Bh), so PLAY has the right tempo
+  with 60, too. TIME and ON INTERVAL count interrupts, as on the original.
+- CIRCLE with a radius above 8191 draws nothing.
+- Speed: 52 small loops (arithmetic, functions, strings, arrays, jumps, text, graphics, sprites, sound) were timed with TIME in December 2026, this ROM in blueMSX and the original MSX BASIC 1.0 in WebMSX, both machines with 50 interrupts per second. 51 of them are faster here, PRINT of numbers takes the same time. Shares of the time of the
+  original: FOR 0.25 (with a whole-number variable 0.8), whole-number arithmetic 0.6, multiplication and division 0.5 to 0.7, TAN and LOG 0.3, SIN 0.7, GOSUB 0.45, strings 0.7,
+  arrays 0.65 to 0.9, LINE 0.9, CIRCLE 0.4, arcs 0.6, PAINT 0.5, PUT SPRITE 0.6. The two emulators are different programs, so take differences of a few percent for nothing.
 
 ## Tests
 
