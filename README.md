@@ -125,8 +125,11 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 - The numbers of the disk errors (50 to 71) were written down from memory of the manuals and not checked against an original.
 - Machine code that calls the original ROM's own routines for numbers or for BASIC does not work, except the five that new statements need: 4666h CHRGTR, 4C64h FRMEVL, 521Ch GETBYT,
   542Fh (a number up to 65535) and 67D0h FRESTR. Calls to the BIOS work.
-- Machine code finds disk functions at F37Dh when the ROM reads the sectors itself: open, close, create, read and write in sequence or by records (0Fh, 10h, 14h, 15h, 16h, 1Ah, 26h, 27h). The
-  others answer FFh. MSX-DOS itself and disks that start from their first sector do not run.
+- Machine code finds the disk functions at F37Dh when the ROM reads the sectors itself: reading and writing in sequence, at random and by blocks, search, delete, rename,
+  free room, whole sectors, the console (00h-1Bh, 21h-24h, 26h-28h, 2Fh, 30h). An unknown one answers 0. MSX-DOS itself does not run.
+- A disk may start with its first sector (`boot.s`). The loader finds what the ROM of a disk drive gives: the first 512 bytes of the disk at C000h, C01Eh called twice (the second time with
+  the carry flag, HL = F323h, DE = F368h and memory in page 0), F365h-F37Fh, the functions above, sectors at 4010h and PHYDIO, 000Ch, 0014h, 001Ch, 0024h, 0030h, 0038h in memory;
+  4022h or RET starts BASIC. Below F380h it has memory up to EB00h. The usual first sector, which only looks for MSXDOS.SYS, is not started: such a disk goes straight to BASIC.
 - SQR, EXP, SIN, COS, TAN, LOG, ATN and `^` give the number of 14 digits that is nearest to the exact value in more than 9 of 10 cases, otherwise mostly its neighbour (worst cases
   seen: 2.5 units of the last digit for TAN and ATN). The original is less exact in places: it prints 2.7182818284588 for EXP(1), this BASIC 2.718281828459. A single-precision 999999.5
   is printed as 1000000 (the original prints 100000, a known mistake).
