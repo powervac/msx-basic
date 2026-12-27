@@ -15,6 +15,16 @@ BASIC programs, cassettes and disks in an emulator **without the original copyri
 [`examples/bench.bas`](examples/bench.bas) measures 28 things (arithmetic, texts, graphics, sprites, SCREEN 5 and 8) and compares time and result with those of an original MSX2 (Philips
 NMS 8250, in openMSX). In December 2026 all 28 results were the same, and this BASIC was 1.59 times as fast on average.
 
+## Compatible with the original, and faster
+
+- **It behaves like the original ROM.** Some 600 random programs, 1600 typed lines and 300 pictures were compared with an original MSX2; apart from the last digits of some divisions and functions they were the same.
+- **It is faster:** 1.59 times on average in the benchmark, with the same results in all 28 tests.
+- **It is more exact in places:** EXP(1) is 2.718281828459 here and 2.7182818284588 on the original; 999999.5 in single precision is printed as 1000000, not as 100000.
+- **It starts more by itself:** programs of MSX-DOS that AUTOEXEC.BAT names run without MSX-DOS.
+- **It is free:** open source under the MIT licence, also for commercial products.
+
+The few remaining differences are listed in [What differs from the original](#what-differs-from-the-original).
+
 ## Why it was made
 
 The original MSX BASIC was written by Microsoft and is protected by copyright. Its ROM may not be passed on without permission: a project that ships it with
