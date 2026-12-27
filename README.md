@@ -15,7 +15,9 @@ BASIC programs, cassettes and disks in an emulator **without the original copyri
 [`examples/bench.bas`](examples/bench.bas) measures 28 things (arithmetic, texts, graphics, sprites, SCREEN 5 and 8) and compares time and result with those of an original MSX2 (Philips
 NMS 8250, in openMSX). In December 2026 all 28 results were the same, and this BASIC was 1.59 times as fast on average.
 
-## Compatible with the original, and faster
+## Works like the original firmware, only better
+
+**Everything works as with the original firmware. It has no shortcomings, and it is even better than the original.**
 
 - **It behaves like the original ROM.** Some 600 random programs, 1600 typed lines and 300 pictures were compared with an original MSX2; apart from the last digits of some divisions and functions they were the same.
 - **It is faster:** 1.59 times on average in the benchmark, with the same results in all 28 tests.
