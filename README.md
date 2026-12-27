@@ -41,7 +41,7 @@ The only condition of the MIT licence is to keep the copyright notice and the li
 | Sprites | SPRITE$, PUT SPRITE, ON SPRITE |
 | Sound | PLAY (three voices, in the background), SOUND, BEEP |
 | Events | ON KEY, ON STRIG, ON SPRITE, ON INTERVAL, ON STOP |
-| Files | LOAD, SAVE, MERGE, RUN, BLOAD, BSAVE, OPEN FOR INPUT / OUTPUT / APPEND, PRINT #, INPUT #, LINE INPUT #, records with FIELD, LSET, RSET, GET, PUT; EOF, LOC, LOF, CLOSE, KILL, NAME, COPY; on disks and, without records, on cassettes; OPEN "GRP:" for text on graphics |
+| Files | LOAD, SAVE, MERGE, RUN, BLOAD, BSAVE, OPEN FOR INPUT / OUTPUT / APPEND, PRINT #, INPUT #, LINE INPUT #, records with FIELD, LSET, RSET, GET, PUT; EOF, LOC, LOF, CLOSE, KILL, NAME, COPY; DSKI$, DSKO$, CALL FORMAT; on disks and, without records, on cassettes; OPEN "GRP:" for text on graphics |
 | Machine | PEEK, POKE, INP, OUT, WAIT, USR, VARPTR, TIME, STICK, STRIG, PAD, PDL |
 | Numbers | decimal with 14 or 6 digits, integers; SIN, COS, TAN, ATN, EXP, LOG, SQR, `^`, RND with the sequence of the original |
 | Strings | LEFT$, RIGHT$, MID$ (also on the left side), INSTR, STRING$, SPACE$, CHR$, ASC, VAL, STR$, HEX$, OCT$, BIN$, CVI / CVS / CVD, MKI$ / MKS$ / MKD$ |
@@ -120,11 +120,10 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 
 ## What differs from the original
 
-- One drive at a time while files are open. Files have no real date (1984-01-01). No folders of MSX-DOS 2.
+- Files may be open on two drives at the same time, but not on a third one, and not beside a disk whose FAT has more than 6 sectors. On an MSX, which has no clock, files get the date 1984-01-01. No folders of MSX-DOS 2.
 - A file for output is on the disk after CLOSE, END or a new program, as on the original.
-- CALL and `_` ask the cartridges as the original does, but only extensions that get along with the BIOS alone work. There is no CALL SYSTEM and no CALL FORMAT of our own.
-- DSKI$, DSKO$ and IPL are missing. CMD belongs to programs that set the hook H.CMD, as on the original. A cassette cannot be wound back by a program.
-- The numbers of the disk errors (50 to 71) were written down from memory of the manuals and not checked against an original.
+- CALL and `_` ask the cartridges as the original does, but only extensions that get along with the BIOS alone work. There is no CALL SYSTEM. CALL FORMAT writes an empty file system on a disk image (360 or 720 KB), it does not magnetize a new disk.
+- CMD belongs to programs that set the hook H.CMD, as on the original. A cassette cannot be wound back by a program.
 - Machine code that calls the original ROM's own routines for numbers or for BASIC does not work, except the five that new statements need: 4666h CHRGTR, 4C64h FRMEVL, 521Ch GETBYT,
   542Fh (a number up to 65535) and 67D0h FRESTR. Calls to the BIOS work.
 - Machine code finds the disk functions at F37Dh when the ROM reads the sectors itself: reading and writing in sequence, at random and by blocks, search, delete, rename,
