@@ -110,12 +110,11 @@ command line, 3 = the command line on a machine with a disk.
 6. C-BIOS 0.23 reports some keys (`; : ' "` and others) as function keys: `cbiosForOurs` in `web/basic.js` repairs that in a copy of its ROM.
 7. Programs saved as text need the short form first: `basicTape`, `tapeForOurs` and `diskForOurs` in `web/` do that in JavaScript.
 
-`OUR_MACHINE` (MSX) and `OUR_MACHINE2` (MSX2) in `web/basic.js` are these machines as configurations of blueMSX, the only emulator it was tested in. To know before you port it:
+`OUR_MACHINE` (MSX) and `OUR_MACHINE2` (MSX2) in `web/basic.js` are these machines as configurations of blueMSX (it was tested in openMSX, too). To know before you port it:
 
 - Disk sectors go through PHYDIO (0144h) when a disk ROM is there. Without one the bytes `ED FE C9` at 4010h are used, which blueMSX catches.
 - Cassettes use the BIOS calls TAPION, TAPIN, TAPIOF, TAPOON, TAPOUT and TAPOOF, which blueMSX answers with the `.cas` file.
 - The number of interrupts per second is read from the BIOS (bit 7 of 002Bh): 50 and 60 both give PLAY the right tempo.
-- It has never run on a real MSX.
 
 It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); version 0.1.953 and newer start `.cas` and `.dsk` files with Enter.
 
@@ -142,7 +141,7 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 - The machine in `web/basic.js` is a European one with 50 interrupts per second. The BASIC itself takes the number from the BIOS (bit 7 of 002Bh), so PLAY has the right tempo
   with 60, too. TIME and ON INTERVAL count interrupts, as on the original.
 - CIRCLE with a radius above 8191 draws nothing.
-- Speed: 52 small loops (arithmetic, functions, strings, arrays, jumps, text, graphics, sprites, sound) were timed with TIME in December 2026, this ROM in blueMSX and the original MSX BASIC 1.0 in WebMSX, both machines with 50 interrupts per second. 51 of them are faster here, PRINT of numbers takes the same time. Shares of the time of the
+- Speed: 52 small loops (arithmetic, functions, strings, arrays, jumps, text, graphics, sprites, sound) were timed with TIME in December 2026, this ROM in blueMSX and the original MSX BASIC 1.0 in WebMSX, both machines with 50 interrupts per second. 51 of them are faster here, PRINT of numbers takes the same time. Against an original MSX2 in one and the same emulator (`examples/bench.bas`, 28 tests in openMSX, Philips NMS 8250) all are faster but PRINT, which takes about 5 % longer; sorting (1.03 times as fast), SPRITE$ and PAINT in SCREEN 5 (1.1) gain little. Shares of the time of the
   original: FOR 0.25 (with a whole-number variable 0.8), whole-number arithmetic 0.6, multiplication and division 0.5 to 0.7, TAN and LOG 0.3, SIN 0.7, GOSUB 0.45, strings 0.7,
   arrays 0.65 to 0.9, LINE 0.9, CIRCLE 0.4, arcs 0.6, PAINT 0.5, PUT SPRITE 0.6. The two emulators are different programs, so take differences of a few percent for nothing.
 
@@ -159,7 +158,9 @@ repositories were compared by eye with an original MSX BASIC 1.0 in WebMSX.
 
 The same ROM works on an MSX (BASIC 1.0) and on an MSX2 (BASIC 2.0): it looks at the byte 002Dh of the BIOS. On an MSX the words of BASIC 2.0 give an
 "Illegal function call". The page of `web/basic.js` takes an MSX2 for the command line without a program and when a program has SCREEN 4 to 8, SET, COLOR= or COLOR SPRITE, COPY (,
-WIDTH above 40 or VDP(9) and more (`wantsMsx2` in `web/basic.js`); all other programs run on an MSX as before. Machine code cannot be recognised.
+WIDTH above 40 or VDP(9) and more (`wantsMsx2` in `web/basic.js`); also for a disk that starts from its first sector or with AUTOEXEC.BAT, and for one with a BASIC program that has "MSX2"
+in its text (`startsItself`, `diskWantsMsx2`). All other programs run on an MSX as before. Machine code itself is not looked at: a program in BASIC that only loads such code for the MSX2 and
+does not say so gets an MSX.
 
 What there is: SCREEN 0 to 8 with WIDTH up to 80, SET PAGE, COLOR=(...), COLOR=NEW, COLOR=RESTORE, COLOR SPRITE and COLOR SPRITE$, the logical operations (AND, OR, XOR, PSET,
 PRESET and the same with T) behind PSET, PRESET, LINE and COPY and for PRINT #, COPY between the screen, its pages, arrays and files in all forms, VDP(n) and BASE(n) with the new
