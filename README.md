@@ -13,14 +13,14 @@ BASIC programs, cassettes and disks in an emulator **without the original copyri
 | ![SCREEN 2 graphics, sprites and PLAY](docs/msx-basic-demo.png) | ![Decimal numbers with 14 digits](docs/msx-basic-numbers.png) |
 
 [`examples/bench.bas`](examples/bench.bas) measures 28 things (arithmetic, texts, graphics, sprites, SCREEN 5 and 8) and compares time and result with those of an original MSX2 (Philips
-NMS 8250, in openMSX). In December 2026 all 28 results were the same, and this BASIC was 1.59 times as fast on average.
+NMS 8250, in openMSX). In December 2026 all 28 results were the same, and this BASIC was 1.60 times as fast on average.
 
 ## Works like the original firmware, only better
 
 **Everything works as with the original firmware. It has no shortcomings, and it is even better than the original.**
 
 - **It behaves like the original ROM.** Some 600 random programs, 1600 typed lines and 300 pictures were compared with an original MSX2; apart from the last digits of some divisions and functions they were the same.
-- **It is faster:** 1.59 times on average in the benchmark, with the same results in all 28 tests.
+- **It is faster:** 1.60 times on average in the benchmark, with the same results in all 28 tests, and none of them slower than on the original.
 - **It starts more by itself:** programs of MSX-DOS that AUTOEXEC.BAT names run without MSX-DOS.
 - **It is free:** open source under the MIT licence, also for commercial products.
 
@@ -151,7 +151,7 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 - The machine in `web/basic.js` is a European one with 50 interrupts per second. The BASIC itself takes the number from the BIOS (bit 7 of 002Bh), so PLAY has the right tempo
   with 60, too. TIME and ON INTERVAL count interrupts, as on the original.
 - CIRCLE with a radius above 8191 draws nothing.
-- Speed: 52 small loops (arithmetic, functions, strings, arrays, jumps, text, graphics, sprites, sound) were timed with TIME in December 2026, this ROM in blueMSX and the original MSX BASIC 1.0 in WebMSX, both machines with 50 interrupts per second. 51 of them are faster here, PRINT of numbers takes the same time. Against an original MSX2 in one and the same emulator (`examples/bench.bas`, 28 tests in openMSX, Philips NMS 8250) all are faster but PRINT, which takes about 5 % longer; sorting (1.03 times as fast), SPRITE$ and PAINT in SCREEN 5 (1.1) gain little. Shares of the time of the
+- Speed: 52 small loops (arithmetic, functions, strings, arrays, jumps, text, graphics, sprites, sound) were timed with TIME in December 2026, this ROM in blueMSX and the original MSX BASIC 1.0 in WebMSX, both machines with 50 interrupts per second. 51 of them were faster here, PRINT of numbers took the same time (before version 1.6.5 made it faster). Against an original MSX2 in one and the same emulator (`examples/bench.bas`, 28 tests in openMSX, Philips NMS 8250) all are faster, PRINT 1.64 times; sorting (1.03 times as fast), SPRITE$ and PAINT in SCREEN 5 (1.1) gain little. Shares of the time of the
   original: FOR 0.25 (with a whole-number variable 0.8), whole-number arithmetic 0.6, multiplication and division 0.5 to 0.7, TAN and LOG 0.3, SIN 0.7, GOSUB 0.45, strings 0.7,
   arrays 0.65 to 0.9, LINE 0.9, CIRCLE 0.4, arcs 0.6, PAINT 0.5, PUT SPRITE 0.6. The two emulators are different programs, so take differences of a few percent for nothing.
 
