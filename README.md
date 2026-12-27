@@ -37,7 +37,7 @@ The only condition of the MIT licence is to keep the copyright notice and the li
 | Program | FOR NEXT, IF THEN ELSE, GOTO, GOSUB, RETURN, ON GOTO / GOSUB, ON ERROR, RESUME, ERROR, STOP, END, RUN, CLEAR, DIM, ERASE, SWAP, LET, DATA, READ, RESTORE, DEF FN, DEF USR, DEFINT / SNG / DBL / STR |
 | Text and keys | PRINT, PRINT USING, INPUT, LINE INPUT, INPUT$, INKEY$, LOCATE, CLS, WIDTH, TAB, SPC, KEY |
 | Graphics | SCREEN 0 to 3, COLOR, PSET, PRESET, LINE, CIRCLE, PAINT, DRAW, POINT, VPOKE, VPEEK, VDP, BASE |
-| MSX2 | SCREEN 4 to 8, WIDTH 80, SET PAGE, COLOR=(...), COLOR SPRITE, COPY between screen, arrays and files, logical operations, VDP and BASE with the new numbers, SET ADJUST, SET / GET DATE and TIME |
+| MSX2 | SCREEN 4 to 8, WIDTH 80, SET PAGE, COLOR=(...), COLOR SPRITE, COPY between screen, arrays and files, logical operations, VDP and BASE with the new numbers, SET ADJUST, SET PROMPT, SET BEEP, SET / GET DATE and TIME |
 | Sprites | SPRITE$, PUT SPRITE, ON SPRITE |
 | Sound | PLAY (three voices, in the background), SOUND, BEEP |
 | Events | ON KEY, ON STRIG, ON SPRITE, ON INTERVAL, ON STOP |
