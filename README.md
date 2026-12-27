@@ -12,6 +12,9 @@ BASIC programs, cassettes and disks in an emulator **without the original copyri
 |---|---|
 | ![SCREEN 2 graphics, sprites and PLAY](docs/msx-basic-demo.png) | ![Decimal numbers with 14 digits](docs/msx-basic-numbers.png) |
 
+[`examples/bench.bas`](examples/bench.bas) measures 28 things (arithmetic, texts, graphics, sprites, SCREEN 5 and 8) and compares time and result with those of an original MSX2 (Philips
+NMS 8250, in openMSX). In December 2026 all 28 results were the same, and this BASIC was 1.59 times as fast on average.
+
 ## Why it was made
 
 The original MSX BASIC was written by Microsoft and is protected by copyright. Its ROM may not be passed on without permission: a project that ships it with
@@ -126,10 +129,13 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 - Machine code that calls the original ROM's own routines for numbers or for BASIC does not work, except the five that new statements need: 4666h CHRGTR, 4C64h FRMEVL, 521Ch GETBYT,
   542Fh (a number up to 65535) and 67D0h FRESTR. Calls to the BIOS work.
 - Machine code finds the disk functions at F37Dh when the ROM reads the sectors itself: reading and writing in sequence, at random and by blocks, search, delete, rename,
-  free room, whole sectors, the console (00h-1Bh, 21h-24h, 26h-28h, 2Fh, 30h). An unknown one answers 0. MSX-DOS itself does not run.
+  free room, whole sectors, the console (00h-1Bh, 21h-24h, 26h-28h, 2Fh, 30h). An unknown one answers 0. F341h-F344h hold the slot of the memory.
 - A disk may start with its first sector (`boot.s`). The loader finds what the ROM of a disk drive gives: the first 512 bytes of the disk at C000h, C01Eh called twice (the second time with
   the carry flag, HL = F323h, DE = F368h and memory in page 0), F365h-F37Fh, the functions above, sectors at 4010h and PHYDIO, 000Ch, 0014h, 001Ch, 0024h, 0030h, 0038h in memory;
-  4022h or RET starts BASIC. Below F380h it has memory up to EB00h. The usual first sector, which only looks for MSXDOS.SYS, is not started: such a disk goes straight to BASIC.
+  4022h or RET starts BASIC. Below F380h it has memory up to EB00h. The usual first sector, which only looks for MSXDOS.SYS, is not started: such a disk goes straight to BASIC, or to its programs:
+- Programs of MSX-DOS run without MSX-DOS (`shell.c`): on a disk with AUTOEXEC.BAT (and MSXDOS.SYS, or without AUTOEXEC.BAS) its lines are read one by one, NAME.COM is loaded to 0100h
+  and finds memory in all four pages (top in 0006h), the functions at 0005h and F37Dh, the calls to other slots, its parameters at 0080h, 005Ch and 006Ch. When it ends, the next line
+  follows, then BASIC. Of the commands of DOS only MODE is known. There is no prompt and there are no functions of MSX-DOS 2. MSXDOS.SYS and COMMAND.COM are never read.
 - SQR, EXP, SIN, COS, TAN, LOG, ATN and `^` give the number of 14 digits that is nearest to the exact value in more than 9 of 10 cases, otherwise mostly its neighbour (worst cases
   seen: 2.5 units of the last digit for TAN and ATN). The original is less exact in places: it prints 2.7182818284588 for EXP(1), this BASIC 2.718281828459. A single-precision 999999.5
   is printed as 1000000 (the original prints 100000, a known mistake).
