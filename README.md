@@ -17,7 +17,7 @@ NMS 8250, in openMSX). In December 2026 all 28 results were the same, and this B
 
 ## Works like the original firmware, only better
 
-**Everything works as with the original firmware. It has no shortcomings, and it is even better than the original.**
+**Everything works as with the original firmware, and it is even better than the original.**
 
 - **It behaves like the original ROM.** Some 600 random programs, 1600 typed lines and 300 pictures were compared with an original MSX2; apart from the last digits of some divisions and functions they were the same. Then came 500 whole programs: see [Tests](#tests).
 - **It is faster:** 1.58 times on average in the benchmark, with the same results in all 28 tests, and none of them slower than on the original.
