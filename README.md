@@ -165,14 +165,16 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 In December 2026 this BASIC was compared with the original of an MSX2 in openMSX: some 600 random programs, 1600 typed lines and 300 pictures of lines, arcs, boxes and PAINT, point by point.
 What is left there: the last digits of some divisions and functions.
 
-Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.7.1, and the program in memory, the errors, the screen,
+Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.7.2, and the program in memory, the errors, the screen,
 the printer, the picture and the sprites were compared. 431 were the same. 51 more depend on the clock or on chance: there the original differs from itself, too, when it runs at another
 speed. 18 differed: 10 show how much memory is free or what lies in the memory of the system, 3 depend on time, 2 on a last digit, 2 on the queue of PLAY or a record that nobody wrote, and
 one has a line with a mistake that is taken here. 444 of them (those without a disk) also ran on an MSX2+ and an MSX turbo R with C-BIOS. `test/msx-original.json` has 424 small programs with what the original printed; the test runs them all.
 
-2000 more programs, most of them from Dutch and Brazilian magazines and disks, were loaded from a disk and run in the same way: 1506 were the same, 359 differed where the original differs from itself, too,
-and 135 differed. Most of those that were looked at show free memory or the memory of the system, call the original ROM's own routines with machine code, draw without an end (the speeds differ) or have reset the machine.
-Not every one of the 135 was explained. `zerobas` (the BASIC of C-BIOS 0.38) had 1533 the same in the same test, and 423 of the 500.
+2000 more programs, most of them from Dutch and Brazilian magazines and disks, were loaded from a disk and run in the same way: with version 1.7.2 1527 were the same, 357 differed where the original
+differs from itself, too, and 116 differed (1.7.1: 1506, 359 and 135). Each of the 135 was looked at. 19 had to do with errors of this BASIC, which are corrected: text in SCREEN 3 and at the edges of a graphic screen,
+CHR$(1), WIDTH on a graphic screen, the row of the function keys, music that went silent with RUN, USR with a string, GOTO in programs that read themselves. What is left: the machine or its BIOS
+(slots, mapper, Kanji ROM), some 230 bytes less of free memory, parts of the program that are not there, routines inside the original ROM, the last digit of divisions, and about 35 times most
+probably the clock, chance or the moment of a key. `zerobas` (the BASIC of C-BIOS 0.38) had 1533 the same in the same test, and 423 of the 500.
 
 `node --test test/basic.test.js` checks the converter, runs the arithmetic of the finished ROM on a Z80 against exact results, and types
 commands and programs into the whole ROM on a small simulated MSX (`test/msxmachine.js`). Ten programs from public
