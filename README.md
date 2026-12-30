@@ -127,7 +127,7 @@ command line, 3 = the command line on a machine with a disk.
 
 `OUR_MACHINE` (MSX) and `OUR_MACHINE2` (MSX2) in `web/basic.js` are these machines as configurations of blueMSX (it was tested in openMSX, too). To know before you port it:
 
-- Disk sectors go through PHYDIO (0144h) when a disk ROM is there. Without one the bytes `ED FE C9` at 4010h are used, which blueMSX catches.
+- Disk sectors go through PHYDIO (0144h) when a disk ROM is there. Without one the bytes `ED FE C9` at 4010h are used, which blueMSX catches. B is the number of sectors, since version 1.8.1 often more than one.
 - Cassettes use the BIOS calls TAPION, TAPIN, TAPIOF, TAPOON, TAPOUT and TAPOOF, which blueMSX answers with the `.cas` file.
 - The number of interrupts per second is read from the BIOS (bit 7 of 002Bh): 50 and 60 both give PLAY the right tempo.
 
@@ -165,16 +165,17 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 In December 2026 this BASIC was compared with the original of an MSX2 in openMSX: some 600 random programs, 1600 typed lines and 300 pictures of lines, arcs, boxes and PAINT, point by point.
 What is left there: the last digits of some divisions and functions.
 
-Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.8.0, and the program in memory, the errors, the screen,
-the printer, the picture and the sprites were compared. 430 were the same. 52 more depend on the clock or on chance: there the original differs from itself, too, when it runs at another
-speed. 18 differed. In version 1.7.2 there were 18, too: 10 show how much memory is free or what lies in the memory of the system, 3 depend on time, 2 on a last digit, 2 on the queue of PLAY or a record that nobody wrote, and
+Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.8.1, and the program in memory, the errors, the screen,
+the printer, the picture and the sprites were compared. 431 were the same. 52 more depend on the clock or on chance: there the original differs from itself, too, when it runs at another
+speed. 17 differed: 10 show how much memory is free or what lies in the memory of the system, 2 depend on time, 2 on a last digit, 2 on the queue of PLAY or a record that nobody wrote, and
 one has a line with a mistake that is taken here. 444 of them (those without a disk) also ran on an MSX2+ and an MSX turbo R with C-BIOS. `test/msx-original.json` has 424 small programs with what the original printed; the test runs them all.
 
-2000 more programs, most of them from Dutch and Brazilian magazines and disks, were loaded from a disk and run in the same way: with version 1.8.0 1521 were the same, 356 differed where the original
-differs from itself, too, and 123 differed (1.7.2, before the change from C to assembler: 1527, 357 and 116; 1.7.1: 1506, 359 and 135). Against 1.7.2 18 are worse and 12 better; most of the 18 look like another moment of a picture that moves, but not each was looked into. Each of the 135 of 1.7.1 was looked at. 19 had to do with errors of this BASIC, which are corrected: text in SCREEN 3 and at the edges of a graphic screen,
-CHR$(1), WIDTH on a graphic screen, the row of the function keys, music that went silent with RUN, USR with a string, GOTO in programs that read themselves. What is left: the machine or its BIOS
-(slots, mapper, Kanji ROM), some 230 bytes less of free memory, parts of the program that are not there, routines inside the original ROM, the last digit of divisions, and about 35 times most
-probably the clock, chance or the moment of a key. `zerobas` (the BASIC of C-BIOS 0.38) had 1533 the same in the same test, and 423 of the 500.
+2000 more programs, most of them from Dutch and Brazilian magazines and disks, were loaded from a disk and run in the same way: with version 1.8.1 1529 were the same, 353 differed where the original
+differs from itself, too, and 118 differed (1.8.0: 1521, 356 and 123; 1.7.2, before the change from C to assembler: 1527, 357 and 116). Each of the 118 was looked at. 26 need machine code or data that
+are not there and run into memory that nobody has filled; 25 show the machine or its BIOS (slots, mapper, Kanji ROM); 16 show some 230 bytes less of free memory; 10 use routines inside the
+original ROM or an error of it; 5 differ in the last digit of a division; 2 are not differences of the BASIC (the date after midnight, a screen that the test could not read). 34 depend on time, chance
+or the moment of a key: for 25 of them that is certain, as the original itself changes with its speed, gives the same at another one or takes TIME for RND, for 9 it is the most probable reason.
+`zerobas` (the BASIC of C-BIOS 0.38) had 1533 the same in the same test, and 423 of the 500.
 
 `node --test test/basic.test.js` checks the converter, runs the arithmetic of the finished ROM on a Z80 against exact results, and types
 commands and programs into the whole ROM on a small simulated MSX (`test/msxmachine.js`). Ten programs from public
