@@ -165,16 +165,16 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 In December 2026 this BASIC was compared with the original of an MSX2 in openMSX: some 600 random programs, 1600 typed lines and 300 pictures of lines, arcs, boxes and PAINT, point by point.
 What is left there: the last digits of some divisions and functions.
 
-Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.8.1, and the program in memory, the errors, the screen,
+Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.8.2, and the program in memory, the errors, the screen,
 the printer, the picture and the sprites were compared. 431 were the same. 52 more depend on the clock or on chance: there the original differs from itself, too, when it runs at another
 speed. 17 differed: 10 show how much memory is free or what lies in the memory of the system, 2 depend on time, 2 on a last digit, 2 on the queue of PLAY or a record that nobody wrote, and
 one has a line with a mistake that is taken here. 444 of them (those without a disk) also ran on an MSX2+ and an MSX turbo R with C-BIOS. `test/msx-original.json` has 424 small programs with what the original printed; the test runs them all.
 
-2000 more programs, most of them from Dutch and Brazilian magazines and disks, were loaded from a disk and run in the same way: with version 1.8.1 1529 were the same, 353 differed where the original
-differs from itself, too, and 118 differed (1.8.0: 1521, 356 and 123; 1.7.2, before the change from C to assembler: 1527, 357 and 116). Each of the 118 was looked at. 26 need machine code or data that
-are not there and run into memory that nobody has filled; 25 show the machine or its BIOS (slots, mapper, Kanji ROM); 16 show some 230 bytes less of free memory; 10 use routines inside the
-original ROM or an error of it; 5 differ in the last digit of a division; 2 are not differences of the BASIC (the date after midnight, a screen that the test could not read). 34 depend on time, chance
-or the moment of a key: for 25 of them that is certain, as the original itself changes with its speed, gives the same at another one or takes TIME for RND, for 9 it is the most probable reason.
+2000 more programs, most of them from Dutch and Brazilian magazines and disks, were loaded from a disk and run in the same way: with version 1.8.2 1525 were the same, 356 differed where the original
+differs from itself, too, and 119 differed (1.8.1: 1529, 353 and 118; 1.8.0: 1521, 356 and 123; 1.7.2, before the change from C to assembler: 1527, 357 and 116). Each of the 119 was looked at. 26 need machine code or data that
+are not there and run into memory that nobody has filled; 25 show the machine or its BIOS (slots, mapper, Kanji ROM); 16 show some 230 bytes less of free memory; 11 use routines inside the
+original ROM or an error of it (one of them, LX40 with a jump to 4601h, ended rightly up to 1.8.1, by luck); 5 differ in the last digit of a division; 1 is a screen that the test could not read. 35 depend on time, chance
+or the moment of a key: for 26 of them that is certain, as the original itself changes with its speed, gives the same at another one, takes TIME for RND or has a cursor that blinks, for 9 it is the most probable reason.
 `zerobas` (the BASIC of C-BIOS 0.38) had 1533 the same in the same test, and 423 of the 500.
 
 `node --test test/basic.test.js` checks the converter, runs the arithmetic of the finished ROM on a Z80 against exact results, and types
