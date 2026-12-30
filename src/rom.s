@@ -319,7 +319,12 @@ start::	di
 	ldir
 	ld hl, #0xFB02
 	ld de, #0xFB03
-	ld bc, #0x00AD
+	ld bc, #0x001D
+	ld (hl), #0
+	ldir
+	ld hl, #0xFB36		; not what the ROM of a disk drive keeps before it
+	ld de, #0xFB37
+	ld bc, #0x0079
 	ld (hl), #0
 	ldir
 	ld hl, #0xFF4D		; and in hooks of the original BASIC
@@ -474,8 +479,8 @@ _ocopy::
 	ei
 	ret
 
-; the search of start(): u16 try1(void): the first two bytes of page 1 in slot pbk. u8 try2(void): is there memory in page 2 of slot pown?
-_try1::
+; the search of main(): u16 try1(void): the first two bytes of page 1 in slot pbk. u8 try2(void): is there memory in page 2 of slot pown?
+_try1::	di			; an interrupt would find another slot in page 1
 	ld hl, #_pbk
 	call setp1
 	xor a
@@ -521,6 +526,7 @@ _restart::
 	ld sp, (_basesp)
 	jp _run
 
+	.area _CODE9		; free room between the entries 4C64h and 521Ch (build.js)
 	.globl _entry, _tp
 	.area _CODE5
 ; build.js puts "call 41A0h" at the places that the technical books on the MSX give for the entries of its BASIC
@@ -693,11 +699,17 @@ name::	ld iy, #name'_
 	bank4 _pictarget
 	bank4 _cls2
 	bank2 _page
-	bank2 _instr
-	bank2 _inputs
-	bank3 _crunch
-	bank3 _listline
+	bank3 _instr
+	bank3 _inputs
+	bank5 _crunch
+	bank5 _listline
 	bank3 _s_open
+	bank3 _errtext
+	bank3 _keytexts
+	bank3 _s_midlet
+	bank3 _s_width
+	bank3 _s_locate
+	bank3 _s_key
 	.area _FIX
 	bank5 _dos
 	bank5 _macro
@@ -705,11 +717,10 @@ name::	ld iy, #name'_
 	bank5 _boot
 	bank3 _dski
 	bank2 _stamp
-	bank4 _prompt
-	bank4 _beep
-	.area _CODE2		; only sprite.c calls it
-	bank3 _rawsec
-	.area _FIX
+	bank2 _prompt
+	bank2 _beep
+	bank4 _unmark
+	bank2 _turbo
 ; under a loader (boot.s)
 dosgo::	ld a, #4
 	call bankto
@@ -735,7 +746,7 @@ dosgo::	ld a, #4
 	bank3 _s_copy
 	bank3 _picsave
 	bank3 _picarr
-	bank2 _s_call
+	bank3 _s_call
 	bank3 _closeall
 	bank3 _close0
 	bank3 _finsel
@@ -841,7 +852,6 @@ _phydio::
 	ei
 	ret
 
-	.area _CODE2
 ; u8 callext(u8 slot, u16 addr): the CALL statement of a cartridge; HL = the text after the name, no carry = it was known
 _callext::
 	push ix
@@ -946,7 +956,7 @@ inside:	push hl
 	ld a, (hl)
 	cp #0x3B
 	jr z, 6$
-	ld a, #0x3B		; a number before it ends here
+	ld a, #1		; a number before it ends here
 	ld (de), a
 	inc de
 	push de
@@ -987,7 +997,7 @@ inside:	push hl
 	call inside
 	pop bc
 	pop hl
-	ld a, #0x3B
+	ld a, #1
 5$:	ld (de), a
 	inc de
 	jr 1$

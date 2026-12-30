@@ -1,6 +1,6 @@
 # MSX BASIC interpreter, open source (MIT)
 
-A free BASIC ROM for MSX computers that runs programs written for **MSX BASIC 1.0** and, on an MSX2, for **MSX BASIC 2.0**. Together with the free [C-BIOS](https://cbios.sourceforge.net) it starts
+A free BASIC ROM for MSX computers that runs programs written for **MSX BASIC 1.0**, on an MSX2 for **MSX BASIC 2.0**, on an MSX2+ for **3.0** and on an MSX turbo R for **4.0**. Together with the free [C-BIOS](https://cbios.sourceforge.net) it starts
 BASIC programs, cassettes and disks in an emulator **without the original copyrighted ROM**. Written in C and Z80 assembler, built with SDCC.
 
 - **Author:** [powervac](https://github.com/powervac)
@@ -13,14 +13,14 @@ BASIC programs, cassettes and disks in an emulator **without the original copyri
 | ![SCREEN 2 graphics, sprites and PLAY](docs/msx-basic-demo.png) | ![Decimal numbers with 14 digits](docs/msx-basic-numbers.png) |
 
 [`examples/bench.bas`](examples/bench.bas) measures 28 things (arithmetic, texts, graphics, sprites, SCREEN 5 and 8) and compares time and result with those of an original MSX2 (Philips
-NMS 8250, in openMSX). In December 2026 all 28 results were the same, and this BASIC was 1.60 times as fast on average.
+NMS 8250, in openMSX). In December 2026 all 28 results were the same, and this BASIC was 1.58 times as fast on average.
 
 ## Works like the original firmware, only better
 
 **Everything works as with the original firmware. It has no shortcomings, and it is even better than the original.**
 
-- **It behaves like the original ROM.** Some 600 random programs, 1600 typed lines and 300 pictures were compared with an original MSX2; apart from the last digits of some divisions and functions they were the same.
-- **It is faster:** 1.60 times on average in the benchmark, with the same results in all 28 tests, and none of them slower than on the original.
+- **It behaves like the original ROM.** Some 600 random programs, 1600 typed lines and 300 pictures were compared with an original MSX2; apart from the last digits of some divisions and functions they were the same. Then came 500 whole programs: see [Tests](#tests).
+- **It is faster:** 1.58 times on average in the benchmark, with the same results in all 28 tests, and none of them slower than on the original.
 - **It starts more by itself:** programs of MSX-DOS that AUTOEXEC.BAT names run without MSX-DOS.
 - **It is free:** open source under the MIT licence, also for commercial products.
 
@@ -45,10 +45,12 @@ The only condition of the MIT licence is to keep the copyright notice and the li
 | Group | Words |
 |---|---|
 | Command line | screen editor (arrows, INS, DEL, BS, HOME), LIST, NEW, RUN, CONT, DELETE, AUTO, RENUM, LOAD, SAVE, CLOAD, CSAVE, MERGE, FILES, KEY LIST |
-| Program | FOR NEXT, IF THEN ELSE, GOTO, GOSUB, RETURN, ON GOTO / GOSUB, ON ERROR, RESUME, ERROR, STOP, END, RUN, CLEAR, DIM, ERASE, SWAP, LET, DATA, READ, RESTORE, DEF FN, DEF USR, DEFINT / SNG / DBL / STR |
+| Program | TRON, TROFF, FOR NEXT, IF THEN ELSE, GOTO, GOSUB, RETURN, ON GOTO / GOSUB, ON ERROR, RESUME, ERROR, STOP, END, RUN, CLEAR, DIM, ERASE, SWAP, LET, DATA, READ, RESTORE, DEF FN, DEF USR, DEFINT / SNG / DBL / STR |
 | Text and keys | PRINT, PRINT USING, INPUT, LINE INPUT, INPUT$, INKEY$, LOCATE, CLS, WIDTH, TAB, SPC, KEY |
 | Graphics | SCREEN 0 to 3, COLOR, PSET, PRESET, LINE, CIRCLE, PAINT, DRAW, POINT, VPOKE, VPEEK, VDP, BASE |
 | MSX2 | SCREEN 4 to 8, WIDTH 80, SET PAGE, COLOR=(...), COLOR SPRITE, COPY between screen, arrays and files, logical operations, VDP and BASE with the new numbers, SET ADJUST, SET PROMPT, SET BEEP, SET / GET DATE and TIME |
+| MSX2+ | SCREEN 10 to 12, SET SCROLL, VDP(26) to VDP(28), BASE(50) to BASE(64) |
+| MSX turbo R | CALL PAUSE, CALL PCMPLAY, CALL PCMREC |
 | Sprites | SPRITE$, PUT SPRITE, ON SPRITE |
 | Sound | PLAY (three voices, in the background), SOUND, BEEP |
 | Events | ON KEY, ON STRIG, ON SPRITE, ON INTERVAL, ON STOP |
@@ -85,9 +87,10 @@ The sources are in `src/`.
 | `rows.c` | a new row on the screen for the editor |
 | `gfx.c`, `video.s` | LINE, CIRCLE, PAINT, DRAW, sprites |
 | `gfx2.c`, `video2.s` | MSX2: SCREEN 4 to 8 with the commands of the V9938, COPY of pictures |
-| `msx2.c` | MSX2: VDP(n) and BASE(n) of all registers and tables, palette, SET, GET DATE and TIME |
-| `sprite.c` | SCREEN, COLOR, pages, sprites, VPOKE, DRAW, CALL, the entries for machine code |
-| `play.c`, `music.c` | PLAY and SOUND; the part in the interrupt, three voices |
+| `msx2.c` | MSX2: VDP(n) and BASE(n) of all registers and tables, palette, SET, GET DATE and TIME; MSX2+: SET SCROLL; turbo R: PAUSE, PCMPLAY, PCMREC |
+| `sprite.c` | SCREEN, COLOR, pages, sprites, VPOKE, DRAW, the entries for machine code |
+| `more.c` | texts of the errors, function keys, INSTR, INPUT$, CALL and `_`, CALL FORMAT, small statements |
+| `play.c`, `music.c` | PLAY and SOUND, numbers and names in the texts of PLAY and DRAW; the part in the interrupt, three voices |
 | `misc.c` | VARPTR, also of a file (`VARPTR(#1)`) |
 | `file.c` | cassettes, disks (FAT12) and the printer: programs, data files, records, FILES, KILL, NAME, COPY, CALL |
 | `web/font_jp.bin` | Japanese letters of C-BIOS for `japaneseBios` in `web/basic.js`; BSD licence, `web/font_jp-LICENSE.txt` |
@@ -114,7 +117,7 @@ command line, 3 = the command line on a machine with a disk.
 
 ## Use it in an emulator or firmware
 
-1. The BIOS: C-BIOS for the MSX1 (main ROM and logo ROM) or for the MSX2 (main ROM, logo ROM and sub ROM), in any slot.
+1. The BIOS: C-BIOS for the MSX1 (main ROM and logo ROM) or for the MSX2, MSX2+ or turbo R (main ROM, logo ROM and sub ROM), in any slot.
 2. The first 32 KB of `basic.rom` at 0000h-7FFFh of another slot.
 3. The other 64 KB as a cartridge with the ASCII 16 KB mapper.
 4. RAM: 32 KB in pages 2 and 3 (or 64 KB), and 16 KB more in page 2 of any other slot. The ROM finds all of it by itself, also in expanded slots.
@@ -146,9 +149,10 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 - Programs of MSX-DOS run without MSX-DOS (`shell.c`): on a disk with AUTOEXEC.BAT (and MSXDOS.SYS, or without AUTOEXEC.BAS) its lines are read one by one, NAME.COM is loaded to 0100h
   and finds memory in all four pages (top in 0006h), the functions at 0005h and F37Dh, the calls to other slots, its parameters at 0080h, 005Ch and 006Ch. When it ends, the next line
   follows, then BASIC. Of the commands of DOS only MODE is known. There is no prompt and there are no functions of MSX-DOS 2. MSXDOS.SYS and COMMAND.COM are never read.
-- SQR, EXP, SIN, COS, TAN, LOG, ATN and `^` give the number of 14 digits that is nearest to the exact value in more than 9 of 10 cases, otherwise mostly its neighbour (worst cases
-  seen: 2.5 units of the last digit for TAN and ATN). The original is less exact in places: it prints 2.7182818284588 for EXP(1), this BASIC 2.718281828459. A single-precision 999999.5
-  is printed as 1000000 (the original prints 100000, a known mistake).
+- SQR, EXP, SIN, COS, TAN, LOG and `^` are calculated so that they come out as on the original, also where that is less exact: SIN and COS gave the same 14 digits in about 98 of 100
+  tries, SQR and 2^x in about 3 of 4, the others in about half. What is left is a difference in the last digits: EXP(1) is 2.7182818284589 here and 2.7182818284588 there.
+- The free memory (FRE, and how much a program may take before "Out of memory") differs by some hundred bytes.
+- Some lines that the original refuses are taken: a blank behind STRIG or MID$, for example.
 - The machine in `web/basic.js` is a European one with 50 interrupts per second. The BASIC itself takes the number from the BIOS (bit 7 of 002Bh), so PLAY has the right tempo
   with 60, too. TIME and ON INTERVAL count interrupts, as on the original.
 - CIRCLE with a radius above 8191 draws nothing.
@@ -159,7 +163,12 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 ## Tests
 
 In December 2026 this BASIC was compared with the original of an MSX2 in openMSX: some 600 random programs, 1600 typed lines and 300 pictures of lines, arcs, boxes and PAINT, point by point.
-What is left: the last digits of some divisions, SIN, COS, EXP, LOG and `^`. `test/msx-original.json` has 426 small programs with what the original printed; the test runs them all.
+What is left there: the last digits of some divisions and functions.
+
+Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.7.0, and the program in memory, the errors, the screen,
+the printer, the picture and the sprites were compared. 429 were the same. 51 more depend on the clock or on chance: there the original differs from itself, too, when it runs at another
+speed. 20 differed: 11 show how much memory is free or what lies in the memory of the system, 3 depend on time, 2 on a last digit, 2 on the queue of PLAY or a record that nobody wrote, and
+2 have lines with mistakes, of which one is taken here and one gets another error. 444 of them (those without a disk) also ran on an MSX2+ and an MSX turbo R with C-BIOS. `test/msx-original.json` has 424 small programs with what the original printed; the test runs them all.
 
 `node --test test/basic.test.js` checks the converter, runs the arithmetic of the finished ROM on a Z80 against exact results, and types
 commands and programs into the whole ROM on a small simulated MSX (`test/msxmachine.js`). Ten programs from public
@@ -167,7 +176,7 @@ repositories were compared by eye with an original MSX BASIC 1.0 in WebMSX.
 
 ## MSX2
 
-The same ROM works on an MSX (BASIC 1.0) and on an MSX2 (BASIC 2.0): it looks at the byte 002Dh of the BIOS. On an MSX the words of BASIC 2.0 give an
+The same ROM works on an MSX (BASIC 1.0), an MSX2 (BASIC 2.0) and newer ones: it looks at the byte 002Dh of the BIOS. On an MSX the words of BASIC 2.0 give an
 "Illegal function call". The page of `web/basic.js` takes an MSX2 for the command line without a program and when a program has SCREEN 4 to 8, SET, COLOR= or COLOR SPRITE, COPY (,
 WIDTH above 40 or VDP(9) and more (`wantsMsx2` in `web/basic.js`); also for a disk that starts from its first sector or with AUTOEXEC.BAT, and for one with a BASIC program that has "MSX2"
 in its text (`startsItself`, `diskWantsMsx2`). All other programs run on an MSX as before. Machine code itself is not looked at: a program in BASIC that only loads such code for the MSX2 and
@@ -185,7 +194,21 @@ What differs:
 - Speed: 14 small loops in SCREEN 5, both BASICs in the same emulator (WebMSX, 50 interrupts per second), December 2026. None is slower than the original. Shares of its time: PSET, LINE and
   POINT 0.5, boxes 0.7, filled boxes 0.25, CIRCLE 0.65, PAINT 0.9, PRINT # 0.85, PUT SPRITE 0.7, COPY from the screen into an array 0.4, from an array 0.9, from screen to screen 1.0.
 
-BASIC 3.0 and 4.0 (MSX2+, turbo R: SCREEN 10 to 12, SET SCROLL, CHGCPU, GETCPU, PCMPLAY, PCMREC) are not planned.
+## MSX2+ and MSX turbo R
+
+On an MSX2+ (002Dh = 2) and an MSX turbo R (002Dh = 3) the same ROM knows the new words of BASIC 3.0 and 4.0. They were written from what a Panasonic FS-A1WSX (MSX2+), FS-A1ST and
+FS-A1GT (turbo R) do in openMSX; the ROMs of these machines were only run.
+
+- SCREEN 10, 11 and 12, with the change between them that keeps the picture. In SCREEN 10 a point has a colour of 0 to 15 and leaves the bits of its neighbours alone; SCREEN 11 and 12 take
+  whole bytes, as SCREEN 8.
+- SET SCROLL x, y, mask, pages. Registers 25 to 27 as VDP(26) to VDP(28), BASE(50) to BASE(64).
+- CALL PAUSE(milliseconds), CALL PCMPLAY and CALL PCMREC with arrays, addresses and the video memory. The BIOS of the turbo R makes the sound. As there, CLOAD, CSAVE and MOTOR are a
+  syntax error on the turbo R: it has no recorder.
+
+What is missing: CALL KANJI and the other Kanji statements, CALL MUSIC and the FM sound (MSX-MUSIC): both are a syntax error, because their ROMs go on in the BASIC of the
+machine and not in this one. Also missing are the disk functions of MSX-DOS 2, and CALL SYSTEM. CHGCPU and GETCPU are not words
+of the original either. BASIC does not switch the processor: it runs with the one that the BIOS has started. Tested in openMSX only, with C-BIOS 0.38 as the BIOS, not on a real machine.
+The page of `web/basic.js` has no MSX2+ and no turbo R.
 
 ## Licence and author
 

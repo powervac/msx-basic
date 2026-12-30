@@ -14,5 +14,5 @@ void varptr_(void) {
     if (vt & 12) { load(p, vt); toflt(); if (vt == DBL) dacget(p); else __builtin_memcpy(p, DAC, 4); }
   }
   need(')');
-  setu((u16)p);
+  seti((int)p);
 }

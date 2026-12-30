@@ -11,6 +11,7 @@ u8 *errtp, *errln, *errt; u8 inerr;
 u8 ev_on, ev_str, sst_n, chan, brk;
 
 
+u8 errn;
 void error(u8 n) { errn = n; throw_(); }
 void syn(void) { error(2); }
 void fc(void) { error(5); }
@@ -23,9 +24,11 @@ static void con(u8 c) {
   if (CSRY >= B(0xF3B1) && (c == 10 || (c >= 32 && c != 127 && CSRX == LINLEN && !B(0xFCA7)))) {   /* no ESC sequence */
     last = B(0xFBB1 + 24); bios(0xA2);
     B(0xFBB1 + 23) = c == 10 ? last : 0; B(0xFBB1 + 24) = 1;
+    tty = CSRX - 1;
     return;
   }
   if (c == 7) beep(); else bios(0xA2);
+  tty = CSRX - 1;
 }
 /* a printer that is not there must not stop the program */
 static void lpt(u8 c) {
@@ -36,7 +39,10 @@ static void lpt(u8 c) {
 void out(u8 c) { if (!chan) con(c); else if (chan == 3) fput(c); else if (chan == 1) grpout(c); else lpt(c); }
 void outs(const char *s) { while (*s) out(*s++); }
 void nl(void) { out(13); out(10); }
-void text(void) { chan = 0; if (SCRMOD > 1) { if (SCRMOD > 4) { VC = 0; VC = 0x8E; } ra = 0; bios(0x5F); } }
+void text(void) { chan = 0; if (SCRMOD > 1) { if (SCRMOD > 4) { VC = 0; VC = 0x8E; } noyjk(); ra = 0; bios(0x5F); } }
+/* MSX2+: SCREEN 10 to 12 are SCREEN 8 with bits in register 25; RG25SA and the bit 5 of MODE say it, as in the original */
+void noyjk(void) { u8 r; if (slot0(0x2D) > 1) { for (r = 25; r < 28; r++) if (B(0xFFFA - 25 + r)) vreg(r, 0); B(0xFAFC) &= ~0x20; } }
+u8 ten(void) { return SCRMOD == 8 && B(0xFFFA) & 0x10 && !(B(0xFAFC) & 0x20); }
 
 /* ---- numbers ---- */
 void toflt(void) { if (a.t == INT) { itod(a.u.i); a.t = DBL; } else if (a.t == STR) error(13); }
@@ -55,7 +61,7 @@ void toint(void) {
 }
 int evi(void) { ex(); toint(); return a.u.i; }
 u8 evb(void) { static int i; i = evi(); if (i & 0xFF00) fc(); return i; }
-static u16 addr(void) { if (a.t == INT) return a.u.i; toflt(); return word(65535u); }
+static u16 addr(void) { if (a.t == INT) return a.u.i; toflt(); if (!(DAC[0] & 0x80)) dsng(); return word(65535u); } /* six digits count */
 u16 evu(void) { ex(); return addr(); }
 void evs(void) { ex(); if (a.t != STR) error(13); }
 void seti(int i) { a.t = INT; a.u.i = i; }
@@ -104,7 +110,7 @@ static u8 *alloc(u8 n) {
 void push(void) { if (sst_n == 10) error(16); sst[sst_n].n = a.u.s.n; sst[sst_n].p = a.u.s.p; sst_n++; }
 /* a = a copy of n bytes at p; p may lie in the heap: then it is in sst[0..] and is fetched again by the caller */
 void newstr(u8 n) { static u8 *p; a.t = INT; p = alloc(n); a.t = STR; a.u.s.n = n; a.u.s.p = p; }
-static void strnb(char *s) { static u8 n, i; for (n = 0; s[n]; n++); newstr(n); for (i = 0; i < n; i++) a.u.s.p[i] = s[i]; }
+static void strnb(char *s) { static u8 n; for (n = 0; s[n]; n++); newstr(n); __builtin_memcpy(a.u.s.p, s, n); }
 
 /* ---- variables ---- */
 /* COPY: is the next thing the name of an array and no text? */
@@ -245,7 +251,7 @@ static void func(u8 c) {
       toflt(); a.t = DBL; fs[c - 0x87](); return;
     }
     case 0x8F: if (a.t == STR) { gc(); setu(strp - strbot); } else setu(cs - strend); return;
-    case 0x91: seti(CSRX - 1); return;
+    case 0x91: seti(tty); return;
     case 0x92: if (a.t != STR) error(13); seti(a.u.s.n); return;
     case 0x93: if (a.t == STR) error(13); numstr(); strnb(nb); return;
     case 0x94: if (a.t != STR) error(13); val(a.u.s.p, a.u.s.p + a.u.s.n); return;
@@ -290,7 +296,7 @@ static void func(u8 c) {
     case 0x99: newstr(n); while (n) a.u.s.p[--n] = ' '; return;
     case 0xA2: ra = n; bios(0xD5); seti(raf >> 8); return;
     case 0xA3: ra = n; bios(0xD8); seti(raf >> 8 ? -1 : 0); return;
-    case 0xA4: if (!n) fc(); seti(255); return;
+    case 0xA4: if (!n) fc(); seti(slot0(0x2D) > 2 ? 0 : 255); return;
     case 0xA5: ra = n; bios(0xDB); seti(raf >> 8); return;
   }
   syn();
@@ -340,7 +346,7 @@ static void usr(void) {
 /* what prim() of fast.s leaves to us: everything but whole numbers and variables; tp is behind c */
 void prim2(u8 c) {
   u8 t;
-  if (c >= '0' && c <= '9') { u8 *e = tp; while (*e >= '0' && *e <= '9') e++; tp = val(tp - 1, e); return; } /* SET PAGE1,1: behind a name digits stay digits */
+  if ((c >= '0' && c <= '9') || c == '.') { u8 *e = tp; while ((*e >= '0' && *e <= '9') || *e == '.' || *e == ' ') e++; tp = val(tp - 1, e); return; } /* SET PAGE1,1: behind a name digits stay digits */
   switch (c) {
     case 0: case ':': tp--; error(24);
     case 0xE9: fc();                                  /* ATTR$ */
@@ -358,8 +364,8 @@ void prim2(u8 c) {
     case 0xFF: c = *tp++; if (c == 0xA3 && 0) return; func(c); return;
     case 0xDE: fn(); return;
     case 0xDD: usr(); return;
-    case 0xE1: setu(errln ? W(0xF6B3) : 0); return;
-    case 0xE2: seti(errn); return;
+    case 0xE1: setu(ERRLIN); return;
+    case 0xE2: seti(ERRFLG); return;
     case 0xCB: setu(JIFFY); return;
     case 0xE8: seti(CSRY - 1); return;
     case 0xEC: inkey(); return;
@@ -461,20 +467,6 @@ void vcopy(u16 ad, const u8 *p, u16 n) { vset(ad); __asm__("di"); VC = ad; VC = 
 void vput(u16 ad, u8 v) { vset(ad); __asm__("di"); VC = ad; VC = ((ad >> 8) & 0x3F) | 0x40; __asm__("ei"); VD = v; }
 
 /* ---- the little languages of DRAW and PLAY ---- */
-u8 *mp, *me;
-u8 mch(void) { static u8 c; while (mp < me) { c = *mp++; if (c >= 'a' && c <= 'z') c -= 32; if (c != ' ' && c != ';') return c; } return 0; }
-int mnum(int def) {
-  int v = 0; u8 any = 0, neg = 0;
-  while (mp < me && *mp == ' ') mp++;
-  if (mp < me && (*mp == '-' || *mp == '+')) neg = *mp++ == '-';
-  if (mp < me && *mp == '=') {                         /* =name; */
-    u8 *keep = tp, *p;
-    tp = mp + 1; { p = var(1); load(p, vt); toint(); v = a.u.i; }
-    mp = tp; tp = keep; any = 1;
-  } else while (mp < me && *mp >= '0' && *mp <= '9') { v = v * 10 + *mp++ - '0'; any = 1; }
-  if (!any) return def;
-  return neg ? -v : v;
-}
-
+u8 *mp, *me; u8 mgot;                    /* mgot: there was a number */
 /* a register beyond 7, with its copy for VDP(n) */
-void vreg(u8 r, u8 v) { __asm__("di"); VC = v; VC = r | 0x80; __asm__("ei"); if (r < 8) B(0xF3DF + r) = v; else if (r < 24) B(0xFFE7 - 8 + r) = v; }
+void vreg(u8 r, u8 v) { __asm__("di"); VC = v; VC = r | 0x80; __asm__("ei"); if (r < 8) B(0xF3DF + r) = v; else if (r < 24) B(0xFFE7 - 8 + r) = v; else if (r < 28) B(0xFFFA - 25 + r) = v; }

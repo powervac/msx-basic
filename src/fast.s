@@ -2,7 +2,7 @@
 ; Everything unusual goes on in C (expr.c, stmt.c). Arguments as SDCC gives them: A or HL, then DE; results in A or DE.
 	.module fast
 	.globl _tp, _ln, _cs, _st, _a, _vt, _nt, _nm, _zero, _basesp, _sst_n, _brk, _ev_on, _jump, _ax, _ac, _ar
-	.globl _syn, _error, _findv, _mkvar, _arrvar, _load, _store, _prim2, _evop, _mixi, _if2, _stmt2, _next2, _stopkey, _events, _keyevent, _closeall
+	.globl _syn, _error, _findv, _mkvar, _arrvar, _load, _store, _prim2, _evop, _mixi, _if2, _stmt2, _next2, _stopkey, _events, _keyevent, _fall
 CSTACK	= 520
 FSZ	= 24
 	.area _CODE
@@ -453,7 +453,7 @@ _run::	ld hl, (_tp)
 	inc hl
 	ld (_ln), de
 	jr 1$
-35$:	call _closeall
+35$:	jp _fall
 4$:	xor a
 	jp _error
 5$:	ld (_tp), hl
@@ -501,7 +501,7 @@ _run::	ld hl, (_tp)
 	ld (_st), hl
 14$:	call stmt
 	ld a, (_brk)
-	or a
+	add a, a		; bit 7: TRON
 	jr z, 11$
 	ld hl, (_st)		; INPUT was broken off: CONT asks again
 	ld (_tp), hl

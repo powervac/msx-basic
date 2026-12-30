@@ -1,8 +1,8 @@
 #include "basic.h"
 #include "core.h"
 /* A line of text into the short form (tokens) and back: the same rules as in ../basic.js. */
-#pragma codeseg CODE3
-#pragma constseg CODE3
+#pragma codeseg CODE8
+#pragma constseg CODE8
 #include "words.h"
 #include "wordidx.h"                     /* made by build.js: where every word starts; for every letter a chain of its words */
 #define to tokto
