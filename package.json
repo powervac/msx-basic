@@ -1,6 +1,6 @@
 {
   "name": "msx-basic",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "private": true,
   "description": "An open source BASIC interpreter for MSX computers",
   "author": "powervac",
