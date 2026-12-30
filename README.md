@@ -137,7 +137,7 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 
 - Files may be open on two drives at the same time, but not on a third one, and not beside a disk whose FAT has more than 6 sectors. On an MSX, which has no clock, files get the date 1984-01-01. No folders of MSX-DOS 2.
 - A file for output is on the disk after CLOSE, END or a new program, as on the original.
-- CALL and `_` ask the cartridges as the original does, but only extensions that get along with the BIOS alone work. There is no CALL SYSTEM. CALL FORMAT writes an empty file system on a disk image (360 or 720 KB), it does not magnetize a new disk.
+- CALL and `_` ask the cartridges as the original does, but only extensions that get along with the BIOS alone work. CALL SYSTEM gives an error without MSX-DOS, as on the original; with it the machine starts anew. CALL FORMAT writes an empty file system on a disk image (360 or 720 KB), it does not magnetize a new disk.
 - CMD belongs to programs that set the hook H.CMD, as on the original. A cassette cannot be wound back by a program.
 - Machine code that calls the original ROM's own routines for numbers or for BASIC does not work, except the five that new statements need: 4666h CHRGTR, 4C64h FRMEVL, 521Ch GETBYT,
   542Fh (a number up to 65535) and 67D0h FRESTR. Calls to the BIOS work.
@@ -165,10 +165,14 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 In December 2026 this BASIC was compared with the original of an MSX2 in openMSX: some 600 random programs, 1600 typed lines and 300 pictures of lines, arcs, boxes and PAINT, point by point.
 What is left there: the last digits of some divisions and functions.
 
-Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.7.0, and the program in memory, the errors, the screen,
-the printer, the picture and the sprites were compared. 429 were the same. 51 more depend on the clock or on chance: there the original differs from itself, too, when it runs at another
-speed. 20 differed: 11 show how much memory is free or what lies in the memory of the system, 3 depend on time, 2 on a last digit, 2 on the queue of PLAY or a record that nobody wrote, and
-2 have lines with mistakes, of which one is taken here and one gets another error. 444 of them (those without a disk) also ran on an MSX2+ and an MSX turbo R with C-BIOS. `test/msx-original.json` has 424 small programs with what the original printed; the test runs them all.
+Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.7.1, and the program in memory, the errors, the screen,
+the printer, the picture and the sprites were compared. 431 were the same. 51 more depend on the clock or on chance: there the original differs from itself, too, when it runs at another
+speed. 18 differed: 10 show how much memory is free or what lies in the memory of the system, 3 depend on time, 2 on a last digit, 2 on the queue of PLAY or a record that nobody wrote, and
+one has a line with a mistake that is taken here. 444 of them (those without a disk) also ran on an MSX2+ and an MSX turbo R with C-BIOS. `test/msx-original.json` has 424 small programs with what the original printed; the test runs them all.
+
+2000 more programs, most of them from Dutch and Brazilian magazines and disks, were loaded from a disk and run in the same way: 1506 were the same, 359 differed where the original differs from itself, too,
+and 135 differed. Most of those that were looked at show free memory or the memory of the system, call the original ROM's own routines with machine code, draw without an end (the speeds differ) or have reset the machine.
+Not every one of the 135 was explained. `zerobas` (the BASIC of C-BIOS 0.38) had 1533 the same in the same test, and 423 of the 500.
 
 `node --test test/basic.test.js` checks the converter, runs the arithmetic of the finished ROM on a Z80 against exact results, and types
 commands and programs into the whole ROM on a small simulated MSX (`test/msxmachine.js`). Ten programs from public
