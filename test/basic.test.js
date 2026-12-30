@@ -1043,3 +1043,55 @@ test('PRINT: letters written straight into the video memory look as through the 
     lines.forEach((l, i) => assert.strictEqual(two[0].seen[i], two[1].seen[i], start + ': ' + l));
   }
 });
+
+test('CLEAR and MAXFILES that ask for too much change nothing: the command line goes on', () => {
+  const m = started({ kind: 2 });
+  assert.strictEqual(m.type('A=5:CLEAR 30000'), 'Out of memory\n' + OK);
+  assert.strictEqual(m.type('PRINT FRE("");A'), ' 200  5\n' + OK);
+  assert.strictEqual(m.type('NEW', '10 PRINT "HI"', 'RUN'), 'HI\n' + OK);
+  assert.strictEqual(m.type('CLEAR 200,&H8050'), 'Out of memory\n' + OK);
+  assert.strictEqual(m.type('RUN'), 'HI\n' + OK);
+  assert.strictEqual(m.type('CLEAR 27000:PRINT FRE("")'), ' 27000\n' + OK);
+  const d = started({ kind: 3, disk: new Uint8Array(737280) });
+  const free = Number(d.type('CLEAR 200:PRINT FRE(0)').split('\n')[0]);
+  assert.strictEqual(d.type(`CLEAR ${free - 2000}:MAXFILES=15`), 'Out of memory\n' + OK);
+  assert.strictEqual(d.type('NEW', '10 PRINT "HI"', 'RUN'), 'HI\n' + OK);
+});
+
+test('errors that the original gives: NEW, DELETE, RENUM, DIM, ERROR, SCREEN, VPEEK, FPOS, VARPTR(#)', () => {
+  for (const msx2 of [false, true]) {
+    const m = started({ kind: 2, msx2 }), e = (line, what) => assert.strictEqual(m.type(line), what + '\n' + OK, line);
+    m.type('10 REM', '20 REM', '30 REM', '40 REM');
+    e('NEW 1', 'Syntax error');
+    for (const x of ['DELETE -25', 'DELETE 20-35', 'DELETE 25', 'DELETE 30-20', 'DELETE 20-', 'DELETE', 'RENUM 20,30', 'RENUM 1,90,1', 'RENUM 10,,0']) e(x, 'Illegal function call');
+    assert.strictEqual(m.type('LIST'), '10 REM\n20 REM\n30 REM\n40 REM\n' + OK);
+    assert.strictEqual(m.type('DELETE 15-30', 'RENUM 11,40', 'LIST'), '10 REM\n11 REM\n' + OK);
+    e('DIM A(10000)', 'Subscript out of range'); e('DIM B(200,200)', 'Subscript out of range'); e('DIM C(5000)', 'Out of memory'); e('DIM D%(32766)', 'Out of memory');
+    e('ERROR 1,1', 'Syntax error'); e('ERROR 0,1', 'Syntax error'); e('ERROR 300,1', 'Illegal function call'); e('ERROR 0', 'Illegal function call'); e('ERROR 1', 'NEXT without FOR');
+    e('SCREEN ,,,,,,', 'Syntax error'); if (!msx2) e('SCREEN 0,,,,,1', 'Syntax error');
+    if (!msx2) { e('PRINT VPEEK(16384)', 'Illegal function call'); e('VPOKE 16384,1', 'Illegal function call'); }
+    e('A=FPOS(1)', 'Internal error'); e('A=FPOS(16)', 'Bad file number'); e('A=FPOS(-1)', 'Illegal function call'); e('A=FPOS("A")', 'Type mismatch');
+    e('A=VARPTR(#16)', 'Bad file number'); e('A=VARPTR(#-1)', 'Illegal function call'); e('A=VARPTR(#"A")', 'Type mismatch'); e('A=VARPTR(#)', 'Syntax error'); e('A=VARPTR(ZZ)', 'Illegal function call');
+    assert.strictEqual(m.type('Q=1:PRINT PEEK(VARPTR(Q))'), ' 65\n' + OK);
+  }
+});
+
+test('X name; in DRAW and PLAY: the text of the variable stands there', () => {
+  const m = started({ kind: 2 });
+  const sum = (draw) => { m.type('NEW', '10 A$="R20D9":B$="C7xa$;L9":N=6:C$(2)="E8"', '20 SCREEN 2:PSET(50,50),15:DRAW ' + draw, '30 S=0:FOR I=1024 TO 3000:S=S+VPEEK(I)*(I AND 63):NEXT:SCREEN 0:PRINT S'); return m.type('RUN'); };
+  const same = (a, b) => { const x = sum(a); assert.match(x, /^ [1-9]/); assert.strictEqual(x, sum(b), a); };
+  same('"U5XA$;L3"', '"U5R20D9L3"'); same('"U5XB$;D=N;"', '"U5C7R20D9L9D6"'); same('"XC$(2);F3"', '"E8F3"');
+  const e = (line, what) => assert.strictEqual(m.type('NEW', '10 ' + line, 'RUN'), what + ' in 10\n' + OK, line);
+  e('A=1:PLAY "XA;"', 'Type mismatch'); e('A$="C":PLAY "XA$"', 'Illegal function call'); e('A$="XA$;":PLAY A$', 'Out of memory'); e('PLAY "X;"', 'Illegal function call');
+  same('"d=n;xc$(2);"', '"D6E8"');
+  assert.strictEqual(m.type('NEW', '10 A$="L64CDE":PLAY "XA$;","V9XA$;O3XA$;":PRINT "x"', 'RUN'), 'x\n' + OK);
+});
+
+test('a number out of range: the line is refused as it is typed', () => {
+  const m = started({ kind: 2 });
+  for (const x of ['1E63', '-1E70', '5E63', '1E999', '10E62', '1E-66', '1E-999', '1' + '0'.repeat(66), '9.99999999999999E62']) assert.strictEqual(m.type('PRINT ' + x), 'Overflow\n' + OK, x);
+  for (const [x, y] of [['1E62', ' 1E+62'], ['9.9999999999999E62', ' 9.9999999999999E+62'], ['.01E64', ' 1E+62'], ['1E-64', ' 1E-64'], ['1E-65', ' 0'], ['0E99', ' 0']]) assert.strictEqual(m.type('PRINT ' + x), y + '\n' + OK, x);
+  m.type('NEW', '10 REM');
+  assert.strictEqual(m.type('10 A=1E63'), 'Overflow\n' + OK);
+  assert.strictEqual(m.type('LIST'), '10 REM\n' + OK);
+});

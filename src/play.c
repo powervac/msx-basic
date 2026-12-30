@@ -15,7 +15,7 @@ void plinit_(void) {
 }
 static int range(int def, int lo, int hi) { static int v; v = mnum(def); if (v < lo || v > hi) error(5); return v; }
 void s_play_(void) {
-  static u8 v, on, todo, full; static struct M *q; u16 whole;
+  static u8 v, on, todo, full; static struct M *q; u16 whole; u8 *x = strend + 256;
   static const u16 per[] = { 3421, 3229, 3048, 2877, 2715, 2563, 2419, 2283, 2155, 2034, 1920, 1812 };
   static const u8 semi[] = { 9, 11, 0, 2, 4, 5, 7 };
   static const u8 voices[] = { 1, 2, 4 };
@@ -23,7 +23,7 @@ void s_play_(void) {
   whole = slot0(0x2B) & 128 ? 12000 : 14400;           /* the BIOS knows how often the interrupt comes: 50 or 60 times in a second */
   for (v = 0; v < 3; v++) m[v].p = m[v].e = 0;
   on = 0;
-  do { if (ch() != ',') { evs(); m[on].p = a.u.s.p; m[on].e = a.u.s.p + a.u.s.n; push(); } on++; } while (on < 3 && have(','));
+  do { if (ch() != ',') { evs(); x = macro(x); m[on].p = mp; m[on].e = me; push(); } on++; } while (on < 3 && have(','));
   sst_n = 0;
   psg(7, 0xB8);
   for (todo = 7, full = on = 0; todo; ) {

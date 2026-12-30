@@ -28,13 +28,13 @@ static void mode2(void) {
   if (SCRMOD > 4) { cls2(); page_(0, 0); }
   for (i = 0; i < 32; i++) { u16 ad = sprat() + (i << 2); vput(ad, 217); vput(ad + 1, 0); vput(ad + 2, B(0xF3E0) & 2 ? i << 2 : i); vput(ad + 3, FORCLR & 15); sprline(i, FORCLR & 15); }
 }
-void s_vpoke_(void) { static u16 ad; ad = evu(); need(','); vput(ad, evb()); }
+void s_vpoke_(void) { static u16 ad; ad = evu(); vchk(ad); need(','); vput(ad, evb()); }
 
 void s_screen_(void) {
   if (ch() != ',') { u8 m = evb(); if (m > (slot0(0x2D) ? 8 : 3)) error(5); if (SCRMOD > 4) { VC = 0; VC = 0x8E; } ra = m; bios(0x5F); mode2(); gx = gy = 0; }
   if (have(',')) {
     if (ch() != ',') { u8 s = evb(); if (s > 3) error(5); rbc = 0x0100 | (((B(0xF3E0) & 0xFC) | s)); rbc = (rbc << 8) | 1; bios(0x47); if (SCRMOD > 3) mode2(); if (SCRMOD) { u16 ad = sprpt(), e = ad + 2047; for (; ; ad++) { vput(ad, 0); if (ad == e) break; } } }   /* the pictures of the sprites go away */
-    while (have(',')) if (ch() != ',') evb();
+    { u8 n = slot0(0x2D) ? 5 : 4; while (have(',')) { if (!--n) syn(); if (ch() != ',') evb(); } }
   }
 }
 void s_put_(void) {
@@ -95,7 +95,7 @@ void s_draw_(void) {
   u8 c, col, sc, ang, blank, stay; int n, dx, dy, x, y;
   static const signed char dirs[] = { 0, -1, 1, -1, 1, 0, 1, 1, 0, 1, -1, 1, -1, 0, -1, -1 };
   static const char names[] = "UERFDGLH";
-  if (SCRMOD < 2) error(5); evs(); mp = a.u.s.p; me = mp + a.u.s.n;
+  if (SCRMOD < 2) error(5); evs(); macro(strend + 256);
   col = mask(ATRBYT); LOGOPR = 0; sc = B(0xFCBD); if (!sc) sc = 4; ang = B(0xFCBC) & 3; blank = stay = 0; /* A and S stay for the next DRAW */
   while ((c = mch())) {
     if (c == 'B') { blank = 1; continue; }

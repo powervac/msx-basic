@@ -700,6 +700,8 @@ name::	ld iy, #name'_
 	bank3 _s_open
 	.area _FIX
 	bank5 _dos
+	bank5 _macro
+	bank5 _varptr
 	bank5 _boot
 	bank3 _dski
 	bank2 _stamp
@@ -870,3 +872,126 @@ _callext::
 	pop ix
 	ei
 	ret
+
+	.globl _mp, _me, _basesp, _cs, _vt, _var, _error, _tp
+; ---- X name; in the texts of DRAW and PLAY: the text of that variable stands there ----
+	.area _CODE6
+; u8 *macro(u8 *to): _mp and _me = the text in a. When it has an X, that is a copy with all of them, written to the free memory from to on -> its end
+_macro_::
+	ex de, hl
+	ld hl, (_a + 4)
+	ld (_mp), hl
+	ld a, (_a + 3)
+	ld c, a
+	ld b, a
+	or a
+	jr z, 2$
+1$:	ld a, (hl)
+	and #0xDF
+	cp #0x58
+	jr z, 3$
+	inc hl
+	djnz 1$
+2$:	ld (_me), hl
+	ret
+3$:	ld hl, (_mp)
+	ld b, c
+	ld (_mp), de
+	call inside
+	ld (_me), de
+	ret
+; B bytes from HL to DE
+inside:	push hl
+	push de
+	ld hl, #360		; a text that has itself inside: the stack is only 520 bytes
+	add hl, sp
+	ld de, (_basesp)
+	or a
+	sbc hl, de
+	pop de
+	pop hl
+	jr c, 7$
+1$:	ld a, b
+	or a
+	ret z
+	ld a, (_cs + 1)
+	dec a
+	cp d
+	jr c, 7$
+	jr z, 7$
+	ld a, (hl)
+	inc hl
+	dec b
+	cp #0x3D		; =name; is a number
+	jr nz, 3$
+2$:	ld (de), a
+	inc de
+	ld a, b
+	or a
+	ret z
+	ld a, (hl)
+	cp #0x3B
+	jr z, 1$
+	inc hl
+	dec b
+	jr 2$
+3$:	ld c, a
+	and #0xDF
+	cp #0x58
+	ld a, c
+	jr nz, 5$
+	ld a, b
+	or a
+	jr z, 6$
+	ld a, (hl)
+	cp #0x3B
+	jr z, 6$
+	ld a, #0x3B		; a number before it ends here
+	ld (de), a
+	inc de
+	push de
+	push bc
+	ex de, hl
+	ld hl, (_tp)
+	push hl
+	ld (_tp), de
+	push de
+	ld a, #1
+	call _var
+	pop hl
+	pop bc
+	ld (_tp), bc
+	ld a, (_vt)
+	cp #3
+	ld a, #13
+	jr nz, 8$
+	pop bc
+4$:	ld a, b
+	or a
+	ld a, #5
+	jr z, 8$
+	ld a, (hl)
+	inc hl
+	dec b
+	cp #0x3B
+	jr nz, 4$
+	ex (sp), hl
+	push bc
+	ex de, hl
+	ld b, (hl)
+	inc hl
+	ld a, (hl)
+	inc hl
+	ld h, (hl)
+	ld l, a
+	call inside
+	pop bc
+	pop hl
+	ld a, #0x3B
+5$:	ld (de), a
+	inc de
+	jr 1$
+6$:	ld a, #5
+	jr 8$
+7$:	ld a, #7
+8$:	jp _error

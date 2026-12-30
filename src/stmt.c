@@ -54,7 +54,7 @@ void layout(void) {
     secbuf = strtop;
     if (strbot < vartab + CSTACK + 60) { secbuf = 0; strtop = himem; strbot = strtop - strsize; } /* CLEAR left little memory: no files with data on the tape */
   }
-  if (strsize > 0x6000 || strbot < vartab + CSTACK + 60) error(7);
+  if (strbot < vartab + CSTACK + 60) error(7);
   basesp = (u16)strbot;
   clearvars();
 }
@@ -409,7 +409,10 @@ static void relayout(void) { static u8 *keep; keep = tp; layout(); tp = keep; re
 static void s_clear(void) {
   static u8 c;
   c = ch();
-  if (c && c != ':') { int n = evi(); u16 h; if (n < 0) fc(); h = (u16)himem; if (have(',')) { h = evu(); if (h < 0x8001) fc(); } strsize = n; himem = (u8 *)h; }
+  if (c && c != ':') { int n = evi(); u16 h; if (n < 0) fc(); h = (u16)himem; if (have(',')) { h = evu(); if (h < 0x8001) fc(); }
+    c = 0; if (disk) c = maxf;
+    { u16 low = (u16)vartab + CSTACK + 60 + ((u16)c << 8); if (h < low || h - low < (u16)n) error(7); } /* before anything changes: else no line could be typed any more */
+    strsize = n; himem = (u8 *)h; }
   closeall();
   relayout();
 }
@@ -518,7 +521,7 @@ static void breakin(void) {
 /* run() of fast.s does LET and NEXT itself; tp is behind c */
 void stmt2(u8 c) {
   switch (c) {
-    case 0x81: c = ch(); if (c && c != ':' && c != 0xA1) syn(); closeall(); error(0);
+    case 0x81: ended(); closeall(); error(0);
     case 0x90: if (ch() && *tp != ':' && *tp != 0xA1) { evset(7); return; } breakin();
     case 0x82: s_for(); return;
     case 0x84: tp--; skiptok(); return;
@@ -579,7 +582,7 @@ void stmt2(u8 c) {
       for (i = 0; i < t; i++) { x = p[i]; p[i] = q[i]; q[i] = x; }
       return;
     }
-    case 0xA6: c = evb(); if (!c) fc(); error(c);
+    case 0xA6: c = evb(); ended(); if (!c) fc(); error(c);
     case 0xD1: dski(1); return;
     case 0xD7: if (B(0xFE0D) != 0xC9) { ch(); hook(0xFE0D); if (!ra) return; }  /* CMD belongs to the program that has set the hook H.CMD */
     case 0xD5: fc();                                   /* IPL */

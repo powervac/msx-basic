@@ -88,6 +88,7 @@ The sources are in `src/`.
 | `msx2.c` | MSX2: VDP(n) and BASE(n) of all registers and tables, palette, SET, GET DATE and TIME |
 | `sprite.c` | SCREEN, COLOR, pages, sprites, VPOKE, DRAW, CALL, the entries for machine code |
 | `play.c`, `music.c` | PLAY and SOUND; the part in the interrupt, three voices |
+| `misc.c` | VARPTR, also of a file (`VARPTR(#1)`) |
 | `file.c` | cassettes, disks (FAT12) and the printer: programs, data files, records, FILES, KILL, NAME, COPY, CALL |
 | `web/font_jp.bin` | Japanese letters of C-BIOS for `japaneseBios` in `web/basic.js`; BSD licence, `web/font_jp-LICENSE.txt` |
 | `web/basic.js`, `web/tape.js` | text programs to the short form (also from UTF-8), tapes and disks prepared for this BASIC, and what was written given back |
@@ -158,7 +159,7 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 ## Tests
 
 In December 2026 this BASIC was compared with the original of an MSX2 in openMSX: some 600 random programs, 1600 typed lines and 300 pictures of lines, arcs, boxes and PAINT, point by point.
-What is left: the last digits of some divisions, SIN, COS, EXP, LOG and `^`. `test/msx-original.json` has 441 small programs with what the original printed; the test runs them all.
+What is left: the last digits of some divisions, SIN, COS, EXP, LOG and `^`. `test/msx-original.json` has 426 small programs with what the original printed; the test runs them all.
 
 `node --test test/basic.test.js` checks the converter, runs the arithmetic of the finished ROM on a Z80 against exact results, and types
 commands and programs into the whole ROM on a small simulated MSX (`test/msxmachine.js`). Ten programs from public

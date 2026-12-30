@@ -89,6 +89,8 @@ static u8 editline(void) {
   return c != 3;
 }
 
+void ended(void) { u8 c = ch(); if (c && c != ':' && c != 0xA1) syn(); } /* nothing more may follow */
+
 /* ---- the program ---- */
 /* line numbers in the program that were replaced by addresses (target() in stmt.c) and back */
 static void links(u8 on) {
@@ -193,17 +195,14 @@ void s_list(void) {
   }
   error(0);
 }
-void s_new(void) { closeall(); W(PROG) = 0; vartab = (u8 *)PROG + 2; layout(); error(0); }
+void s_new(void) { ended(); closeall(); W(PROG) = 0; vartab = (u8 *)PROG + 2; layout(); error(0); }
 void s_delete(void) {
-  static u8 *p, *q;
-  if (!range()) fc();
+  range();
+  if (llo > lhi || !line(lhi)) fc();                   /* the last line must be there, the first one need not */
   change();
-  p = from(llo); q = lhi == 65535u ? vartab - 2 : from(lhi + 1);
-  if (p >= q) fc();
-  cut(p, q);
+  cut(from(llo), from(lhi + 1));
   layout(); error(0);
 }
-static void ended(void) { u8 c = ch(); if (c && c != ':' && c != 0xA1) syn(); }
 void s_auto(void) {
   autonum = autostep = 10;
   { static u8 k; k = number(); if (k) autonum = lhi;
@@ -220,9 +219,8 @@ void s_renum(void) {
   if (have(',')) { if (number()) old = lhi; if (have(',') && number()) s = lhi; }
   ended();
   if (!s) fc();
+  for (p = (u8 *)PROG; W(p) && W(p + 2) < old; p = (u8 *)W(p)) if (n <= W(p + 2)) fc(); /* the lines before it keep their numbers */
   change();
-  p = from(old);
-  if (p != (u8 *)PROG && n <= llo) fc();
   links(1);
   for (; W(p); p = (u8 *)W(p)) { W(p + 2) = n; n += s; }
   links(0);

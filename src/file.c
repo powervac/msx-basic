@@ -441,6 +441,7 @@ void s_maxfiles_(void) {
   u8 n;
   need(0xB7); need(0xEF); n = evb();
   if (n > 15) fc();
+  if (disk && (u16)himem - ((u16)n << 8) - strsize < (u16)vartab + CSTACK + 60) error(7);
   closeall_();
   maxf = n;
 }
@@ -481,6 +482,7 @@ void fnum_(u8 op) {
   u8 n; u16 c, k;
   toint(); n = a.u.i;
   if (a.u.i & 0xFF00) fc();
+  if (op == 0xA7) error(n > maxf ? 52 : 51);           /* FPOS: only devices of cartridges know it */
   if (op == 0xA6) {
     if (n > DRIVES) error(62);
     drive = n ? n - 1 : 0; mount();

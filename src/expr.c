@@ -33,7 +33,6 @@ static void lpt(u8 c) {
   if (raf >> 8) { ra = c; bios(0xA5); }
   if (c == 13) LPTPOS = 0; else if (c >= 32) LPTPOS++;
 }
-u8 valsat;                               /* a constant of a program that is too big or too small becomes the biggest exponent or 0 */
 void out(u8 c) { if (!chan) con(c); else if (chan == 3) fput(c); else if (chan == 1) grpout(c); else lpt(c); }
 void outs(const char *s) { while (*s) out(*s++); }
 void nl(void) { out(13); out(10); }
@@ -133,7 +132,8 @@ u8 *findary(u8 t, u16 name) {
 u8 *newary(u8 t, u16 name, u8 nd, int *dim) {
   static u8 i; static unsigned long n; static u8 *p, *q;
   n = t;
-  for (i = 0; i < nd; i++) { n *= (u16)(dim[i] + 1); if (n > 40000) error(7); }
+  for (i = 0; i < nd; i++) { n *= (u16)(dim[i] + 1); if (n > 65535) error(9); }
+  if (n > 32000) error(7);
   n += 6 + (nd << 1);
   room(n);
   p = strend; strend += n;
@@ -234,7 +234,7 @@ static void func(u8 c) {
   if (c == 0x9A) { radix(3); return; }
   if (c == 0x9D) { radix(1); return; }
   par();
-  if (c == 0xA6 || (c >= 0xAB && c <= 0xAD)) { fnum(c); return; }
+  if (c == 0xA6 || c == 0xA7 || (c >= 0xAB && c <= 0xAD)) { fnum(c); return; }
   switch (c) {
     case 0x84: if (a.t != INT) { toflt(); seti(!DAC[0] ? 0 : DAC[0] & 0x80 ? -1 : 1); } else seti(a.u.i > 0 ? 1 : a.u.i < 0 ? -1 : 0); return;
     case 0x85: if (a.t != INT) { static u8 neg; toflt(); neg = DAC[0] & 0x80; if (dfix() && neg) { argset(one); dsub(); } shrink(); } return;
@@ -256,7 +256,7 @@ static void func(u8 c) {
     case 0xA0: toflt(); a.t = DBL; return;
     case 0x97: case 0x98: {
       static u16 ad;
-      ad = addr();
+      ad = addr(); if (c == 0x98) vchk(ad);
       if (c == 0x98) seti(vget(ad)); else seti(ad < 0x4000 ? slot0(ad) : B(ad));
       return;
     }
@@ -370,7 +370,7 @@ void prim2(u8 c) {
     case 0xED: { static int x, y; static int gx0, gy0; gx0 = gx; gy0 = gy; xy(); x = gx; y = gy; gx = gx0; gy = gy0; seti(point(x, y)); return; }
     case 0xC9: base(); return;
     case 0xC8: vdpget(); return;
-    case 0xE7: need('('); { static u8 *p; p = var(0); if (p == zero) fc(); if (vt & 12) { load(p, vt); toflt(); if (vt == DBL) dacget(p); else __builtin_memcpy(p, DAC, 4); } setu((u16)p); } need(')'); return;
+    case 0xE7: varptr(); return;
     case 0xE3: {                                       /* STRING$ */
       u8 n; need('('); n = evb(); need(','); ex();
       if (a.t == STR) { if (!a.u.s.n) fc(); c = *a.u.s.p; } else { toint(); c = a.u.i; }
@@ -447,6 +447,8 @@ static void arith(u8 c, u8 r) {
 }
 
 
+/* an MSX has 16 KB of video memory */
+void vchk(u16 ad) { if (ad >= 0x4000 && !slot0(0x2D)) fc(); }
 /* from SCREEN 5 on an address counts from the page that is drawn to */
 void vset(u16 ad) {
   __asm__("di");

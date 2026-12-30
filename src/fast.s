@@ -44,6 +44,7 @@ _need::	ld c, a
 ; void parsename(void): the name -> nm, its type -> nt; also DE and A
 _parsename::
 	skip
+	and #0xDF		; small letters: only in the texts of DRAW and PLAY
 	cp #0x41
 	jp c, _syn
 	cp #0x5B
@@ -99,6 +100,7 @@ alnum:	cp #0x30
 	cp #0x41
 	ccf
 	ret nc
+	and #0xDF
 	cp #0x5B
 	ret
 
