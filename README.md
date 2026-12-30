@@ -1,12 +1,12 @@
 # MSX BASIC interpreter, open source (MIT)
 
 A free BASIC ROM for MSX computers that runs programs written for **MSX BASIC 1.0**, on an MSX2 for **MSX BASIC 2.0**, on an MSX2+ for **3.0** and on an MSX turbo R for **4.0**. Together with the free [C-BIOS](https://cbios.sourceforge.net) it starts
-BASIC programs, cassettes and disks in an emulator **without the original copyrighted ROM**. Written in C and Z80 assembler, built with SDCC.
+BASIC programs, cassettes and disks in an emulator **without the original copyrighted ROM**. Written in Z80 assembler, built with the assembler and the linker of SDCC.
 
 - **Author:** [powervac](https://github.com/powervac)
 - **Web site:** <https://altcom.cc/msx-basic.html>
 - **Licence:** [MIT](LICENSE). Use it in your emulator, firmware, game or distribution, also a commercial one; keep the copyright notice.
-- **Ready to use:** [`basic.rom`](basic.rom), 96 KB
+- **Ready to use:** [`basic.rom`](basic.rom), 48 KB
 
 | [`examples/demo.bas`](examples/demo.bas) | [`examples/numbers.bas`](examples/numbers.bas) |
 |---|---|
@@ -69,36 +69,36 @@ original ROM was used, disassembled or copied, and the original ROM is not part 
 ## Build
 
 `node src/build.js` with [SDCC](https://sdcc.sourceforge.net) (in PATH, or `SDCC=<folder>`) writes `basic.rom` and `src/symbols.json` (addresses for the
-tests). `FAST=1` optimises less, `MAP=<file>` keeps the map of the linker. The list at the end shows how much room is left in every area.
+tests). `MAP=<file>` keeps the map of the linker, `V=1` lists the calls between the banks. The list at the end shows how much room is left in every area.
 
 The sources are in `src/`.
 
 | File | Contents |
 |---|---|
-| `rom.s` | start, search for the slots, calls to the BIOS and between the banks, interrupt |
-| `bcd.s` | decimal arithmetic, all in assembler: 14 digits, exponent excess 64, in DAC and ARG as on the MSX |
-| `math.c` | SIN, COS, TAN, ATN, EXP, LOG, SQR, `^`, RND |
-| `num.c`, `using.c` | numbers to text and back, PRINT USING |
-| `expr.c` | expressions, variables, arrays, strings and their clean-up |
-| `fast.s` | what runs all the time: names, variables, expressions with whole numbers, LET, NEXT, IF, GOTO, GOSUB, RETURN; unusual cases go on in `expr.c` and `stmt.c` |
-| `stmt.c` | the statements, errors, events (ON KEY, STRIG, INTERVAL, SPRITE, STOP) |
-| `edit.c` | the command line: screen editor, storing of lines, LIST, NEW, DELETE, AUTO, RENUM, CONT |
-| `tok.c`, `words.h` | a typed line to the short form and back |
-| `rows.c` | a new row on the screen for the editor |
-| `gfx.c`, `video.s` | LINE, CIRCLE, PAINT, DRAW, sprites |
-| `gfx2.c`, `video2.s` | MSX2: SCREEN 4 to 8 with the commands of the V9938, COPY of pictures |
-| `msx2.c` | MSX2: VDP(n) and BASE(n) of all registers and tables, palette, SET, GET DATE and TIME; MSX2+: SET SCROLL; turbo R: PAUSE, PCMPLAY, PCMREC |
-| `sprite.c` | SCREEN, COLOR, pages, sprites, VPOKE, DRAW, the entries for machine code |
-| `more.c` | texts of the errors, function keys, INSTR, INPUT$, CALL and `_`, CALL FORMAT, small statements |
-| `play.c`, `music.c` | PLAY and SOUND, numbers and names in the texts of PLAY and DRAW; the part in the interrupt, three voices |
-| `misc.c` | VARPTR, also of a file (`VARPTR(#1)`) |
-| `file.c` | cassettes, disks (FAT12) and the printer: programs, data files, records, FILES, KILL, NAME, COPY, CALL |
+| `rom.s` | start, search for the slots, calls to the BIOS and between the banks, interrupt, USR |
+| `m.inc` | short calls for what is needed everywhere: a character that must or may follow, a byte, a whole number, the BIOS |
+| `lib.s` | video memory, registers, small arithmetic for all modules |
+| `fast.s` | what runs all the time: names, variables, expressions with whole numbers, LET, NEXT, IF, GOTO, GOSUB, RETURN; unusual cases go on in `expr.s` and `stmt.s` |
+| `expr.s` | expressions, variables, arrays, strings and their clean-up |
+| `stmt.s` | the statements, errors, events (ON KEY, STRIG, INTERVAL, SPRITE, STOP) |
+| `strings.s` | MID$ on the left side, INSTR, INPUT$, LOCATE, VARPTR |
+| `bcd.s`, `math.s` | decimal arithmetic: 14 digits, exponent excess 64, in DAC and ARG as on the MSX; SIN, COS, TAN, ATN, EXP, LOG, SQR, `^`, RND |
+| `num.s`, `using.s` | numbers to text and back, PRINT USING |
+| `edit.s` | the command line: screen editor, storing of lines, LIST, NEW, DELETE, AUTO, RENUM, CONT |
+| `tok.s`, `words.h` | a typed line to the short form and back |
+| `gfx.s` | PSET, LINE, CIRCLE, PAINT, COPY of pictures, text on graphics, for all screens; the commands of the V9938 |
+| `msx2.s` | SCREEN, COLOR, palette, pages, sprites, VPOKE, DRAW, the entries for machine code |
+| `sys.s` | VDP(n) and BASE(n), BEEP; MSX2: SET, GET DATE and TIME; MSX2+: SET SCROLL; turbo R: PAUSE, PCMPLAY, PCMREC |
+| `more.s` | texts of the errors, function keys, WIDTH, CALL and `_`, CALL FORMAT |
+| `play.s`, `music.s` | PLAY and SOUND, numbers and names in the texts of PLAY and DRAW; the part in the interrupt, three voices |
+| `file.s` | cassettes, disks (FAT12) and the printer: programs, data files, records, FILES, KILL, NAME, COPY |
+| `dos.s`, `boot.s` | the disk functions for machine code, disks that start with their first sector, programs of MSX-DOS |
 | `web/font_jp.bin` | Japanese letters of C-BIOS for `japaneseBios` in `web/basic.js`; BSD licence, `web/font_jp-LICENSE.txt` |
 | `web/basic.js`, `web/tape.js` | text programs to the short form (also from UTF-8), tapes and disks prepared for this BASIC, and what was written given back |
 
-`basic.rom` has 96 KB. The first 32 KB are a plain ROM for pages 0 and 1 of one slot. The other 64 KB are four banks (the last one has only the entries for machine code) of 16 KB for page 1 of another slot, as a
-cartridge with the ASCII 16 KB mapper (a write to 6000h chooses the bank); they begin with the letters PB. A new bank needs a stub in `rom.s` and an area in
-`build.js`.
+`basic.rom` has 48 KB: 32 KB for pages 0 and 1 of one slot (page 0 is what everything uses, page 1 is bank A), and 16 KB for page 1 of any other slot (bank B, it begins with the letters
+PB). No mapper is needed. A function that the other bank uses, too, has a name with `_` at its end and is called without it: `build.js` makes the jump between the banks. Bank A has calls at the five
+addresses that machine code may use, so its code lies in six parts; the list `AREAS` in `build.js` has them.
 
 ### Slots and memory
 
@@ -119,7 +119,7 @@ command line, 3 = the command line on a machine with a disk.
 
 1. The BIOS: C-BIOS for the MSX1 (main ROM and logo ROM) or for the MSX2, MSX2+ or turbo R (main ROM, logo ROM and sub ROM), in any slot.
 2. The first 32 KB of `basic.rom` at 0000h-7FFFh of another slot.
-3. The other 64 KB as a cartridge with the ASCII 16 KB mapper.
+3. The last 16 KB at 4000h-7FFFh of any other slot or subslot, as a plain ROM.
 4. RAM: 32 KB in pages 2 and 3 (or 64 KB), and 16 KB more in page 2 of any other slot. The ROM finds all of it by itself, also in expanded slots.
 5. Byte 4020h of the ROM: 0 = start the first program of the cassette, 1 = start AUTOEXEC.BAS of the disk, 2 = no program, only the command line, 3 = the command line on a machine with a disk.
 6. C-BIOS 0.23 reports some keys (`; : ' "` and others) as function keys: `cbiosForOurs` in `web/basic.js` repairs that in a copy of its ROM.
@@ -146,7 +146,7 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 - A disk may start with its first sector (`boot.s`). The loader finds what the ROM of a disk drive gives: the first 512 bytes of the disk at C000h, C01Eh called twice (the second time with
   the carry flag, HL = F323h, DE = F368h and memory in page 0), F365h-F37Fh, the functions above, sectors at 4010h and PHYDIO, 000Ch, 0014h, 001Ch, 0024h, 0030h, 0038h in memory;
   4022h or RET starts BASIC. Below F380h it has memory up to EB00h. The usual first sector, which only looks for MSXDOS.SYS, is not started: such a disk goes straight to BASIC, or to its programs:
-- Programs of MSX-DOS run without MSX-DOS (`shell.c`): on a disk with AUTOEXEC.BAT (and MSXDOS.SYS, or without AUTOEXEC.BAS) its lines are read one by one, NAME.COM is loaded to 0100h
+- Programs of MSX-DOS run without MSX-DOS (`dos.s`): on a disk with AUTOEXEC.BAT (and MSXDOS.SYS, or without AUTOEXEC.BAS) its lines are read one by one, NAME.COM is loaded to 0100h
   and finds memory in all four pages (top in 0006h), the functions at 0005h and F37Dh, the calls to other slots, its parameters at 0080h, 005Ch and 006Ch. When it ends, the next line
   follows, then BASIC. Of the commands of DOS only MODE is known. There is no prompt and there are no functions of MSX-DOS 2. MSXDOS.SYS and COMMAND.COM are never read.
 - SQR, EXP, SIN, COS, TAN, LOG and `^` are calculated so that they come out as on the original, also where that is less exact: SIN and COS gave the same 14 digits in about 98 of 100
@@ -165,13 +165,13 @@ It is part of the MSX plugin of [Alternate Commander](https://altcom.cc); versio
 In December 2026 this BASIC was compared with the original of an MSX2 in openMSX: some 600 random programs, 1600 typed lines and 300 pictures of lines, arcs, boxes and PAINT, point by point.
 What is left there: the last digits of some divisions and functions.
 
-Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.7.2, and the program in memory, the errors, the screen,
-the printer, the picture and the sprites were compared. 431 were the same. 51 more depend on the clock or on chance: there the original differs from itself, too, when it runs at another
-speed. 18 differed: 10 show how much memory is free or what lies in the memory of the system, 3 depend on time, 2 on a last digit, 2 on the queue of PLAY or a record that nobody wrote, and
+Then 500 whole programs (games, listings from books, tests) were typed in and run on the original (Philips NMS 8250) and on version 1.8.0, and the program in memory, the errors, the screen,
+the printer, the picture and the sprites were compared. 430 were the same. 52 more depend on the clock or on chance: there the original differs from itself, too, when it runs at another
+speed. 18 differed. In version 1.7.2 there were 18, too: 10 show how much memory is free or what lies in the memory of the system, 3 depend on time, 2 on a last digit, 2 on the queue of PLAY or a record that nobody wrote, and
 one has a line with a mistake that is taken here. 444 of them (those without a disk) also ran on an MSX2+ and an MSX turbo R with C-BIOS. `test/msx-original.json` has 424 small programs with what the original printed; the test runs them all.
 
-2000 more programs, most of them from Dutch and Brazilian magazines and disks, were loaded from a disk and run in the same way: with version 1.7.2 1527 were the same, 357 differed where the original
-differs from itself, too, and 116 differed (1.7.1: 1506, 359 and 135). Each of the 135 was looked at. 19 had to do with errors of this BASIC, which are corrected: text in SCREEN 3 and at the edges of a graphic screen,
+2000 more programs, most of them from Dutch and Brazilian magazines and disks, were loaded from a disk and run in the same way: with version 1.8.0 1521 were the same, 356 differed where the original
+differs from itself, too, and 123 differed (1.7.2, before the change from C to assembler: 1527, 357 and 116; 1.7.1: 1506, 359 and 135). Against 1.7.2 18 are worse and 12 better; most of the 18 look like another moment of a picture that moves, but not each was looked into. Each of the 135 of 1.7.1 was looked at. 19 had to do with errors of this BASIC, which are corrected: text in SCREEN 3 and at the edges of a graphic screen,
 CHR$(1), WIDTH on a graphic screen, the row of the function keys, music that went silent with RUN, USR with a string, GOTO in programs that read themselves. What is left: the machine or its BIOS
 (slots, mapper, Kanji ROM), some 230 bytes less of free memory, parts of the program that are not there, routines inside the original ROM, the last digit of divisions, and about 35 times most
 probably the clock, chance or the moment of a key. `zerobas` (the BASIC of C-BIOS 0.38) had 1533 the same in the same test, and 423 of the 500.
